@@ -1015,4 +1015,399 @@ if ("serviceWorker" in navigator &&
             });
     });
 
+}// ========================================
+// STEP 20：アラーム機能
+// ========================================
+
+let alarmAudioContext = null;
+let alarmSoundTimer = null;
+let alarmStopTimer = null;
+let alarmEnabled = false;
+
+const alarmHistory = new Set(
+    JSON.parse(
+        localStorage.getItem("cookAlarmHistory") || "[]"
+    )
+);
+
+// ========================================
+// アラーム操作ボタン
+// ========================================
+
+const alarmPanel = document.createElement("div");
+
+alarmPanel.style.cssText = `
+    max-width: 500px;
+    margin: 12px auto;
+    padding: 0 20px;
+    box-sizing: border-box;
+`;
+
+const alarmEnableButton = document.createElement("button");
+
+alarmEnableButton.textContent =
+    "🔔 アラーム有効化・音テスト";
+
+alarmEnableButton.style.cssText = `
+    width: 100%;
+    padding: 12px;
+    background: #ff9f43;
+    color: #121212;
+    border: none;
+    border-radius: 10px;
+    font-size: 14px;
+    font-weight: bold;
+    cursor: pointer;
+`;
+
+const alarmMessage = document.createElement("div");
+
+alarmMessage.style.cssText = `
+    color: #ff9f43;
+    text-align: center;
+    font-size: 13px;
+    padding: 10px;
+`;
+
+const alarmStopButton = document.createElement("button");
+
+alarmStopButton.textContent = "アラーム停止";
+
+alarmStopButton.style.cssText = `
+    width: 100%;
+    padding: 12px;
+    background: #444;
+    color: white;
+    border: none;
+    border-radius: 10px;
+    font-weight: bold;
+`;
+
+alarmStopButton.hidden = true;
+
+alarmPanel.append(
+    alarmEnableButton,
+    alarmMessage,
+    alarmStopButton
+);
+
+document.querySelector("header").after(alarmPanel);
+
+// ========================================
+// アラーム音の有効化
+// ========================================
+
+async function enableAlarmAudio() {
+
+    const AudioContextClass =
+        window.AudioContext ||
+        window.webkitAudioContext;
+
+    if (!AudioContextClass) {
+        alarmMessage.textContent =
+            "音声再生に対応していません";
+        return false;
+    }
+
+    try {
+
+        if (!alarmAudioContext) {
+            alarmAudioContext =
+                new AudioContextClass();
+        }
+
+        await alarmAudioContext.resume();
+
+        alarmEnabled =
+            alarmAudioContext.state === "running";
+
+        return alarmEnabled;
+
+    } catch (error) {
+
+        alarmMessage.textContent =
+            "音声を有効化できませんでした";
+
+        return false;
+    }
 }
+
+// ========================================
+// アラーム音の生成
+// ========================================
+
+function playAlarmBeep() {
+
+    if (!alarmAudioContext) return;
+
+    if (alarmAudioContext.state !== "running") {
+        return;
+    }
+
+    const now = alarmAudioContext.currentTime;
+
+    [0, 0.3, 0.6].forEach(offset => {
+
+        const oscillator =
+            alarmAudioContext.createOscillator();
+
+        const gain =
+            alarmAudioContext.createGain();
+
+        oscillator.type = "sine";
+        oscillator.frequency.value = 880;
+
+        gain.gain.setValueAtTime(
+            0.25,
+            now + offset
+        );
+
+        gain.gain.exponentialRampToValueAtTime(
+            0.001,
+            now + offset + 0.2
+        );
+
+        oscillator.connect(gain);
+
+        gain.connect(
+            alarmAudioContext.destination
+        );
+
+        oscillator.start(now + offset);
+
+        oscillator.stop(
+            now + offset + 0.2
+        );
+    });
+}
+
+// ========================================
+// アラーム開始
+// ========================================
+
+function startAlarmSound(message, test = false) {
+
+    stopAlarmSound();
+
+    alarmMessage.textContent = message;
+
+    alarmStopButton.hidden = false;
+
+    playAlarmBeep();
+
+    alarmSoundTimer = setInterval(
+        playAlarmBeep,
+        1500
+    );
+
+    alarmStopTimer = setTimeout(
+        stopAlarmSound,
+        test ? 5000 : 60000
+    );
+}
+
+// ========================================
+// アラーム停止
+// ========================================
+
+function stopAlarmSound() {
+
+    clearInterval(alarmSoundTimer);
+    clearTimeout(alarmStopTimer);
+
+    alarmSoundTimer = null;
+    alarmStopTimer = null;
+
+    alarmStopButton.hidden = true;
+
+    alarmMessage.textContent = alarmEnabled
+        ? "アラーム監視中"
+        : "アラーム未有効化";
+}
+
+alarmStopButton.onclick = stopAlarmSound;
+
+// ========================================
+// テストボタン
+// ========================================
+
+alarmEnableButton.onclick = async () => {
+
+    const success = await enableAlarmAudio();
+
+    if (!success) return;
+
+    alarmEnableButton.textContent =
+        "🔔 アラーム有効・音テスト";
+
+    startAlarmSound(
+        "アラーム音のテスト中",
+        true
+    );
+
+};
+
+// ========================================
+// アラーム日時の計算
+// ========================================
+
+function getAlarmTime(date, time, before) {
+
+    if (!date || !time) return null;
+
+    const target = new Date(
+        date + "T" + time
+    ).getTime();
+
+    if (!Number.isFinite(target)) return null;
+
+    return target -
+        Number(before || 0) * 60000;
+}
+
+// ========================================
+// アラームの監視
+// ========================================
+
+function checkTaskAlarms() {
+
+    if (!alarmEnabled) return;
+
+    if (alarmAudioContext.state !== "running") {
+        return;
+    }
+
+    const now = Date.now();
+
+    const messages = [];
+
+    function walk(tasks, path = "", level = 0) {
+
+        tasks.forEach((task, index) => {
+
+            const taskPath =
+                path + "/" + index + ":" + task.name;
+
+            const completed =
+                getTasks(task).every(t => t.done);
+
+            if (!completed && level > 0) {
+
+                if (task.startAlarm) {
+
+                    checkSingleAlarm(
+                        task,
+                        taskPath,
+                        "開始",
+                        task.startDate,
+                        task.startTime
+                    );
+                }
+
+                if (task.endAlarm) {
+
+                    checkSingleAlarm(
+                        task,
+                        taskPath,
+                        "終了",
+                        task.endDate,
+                        task.endTime
+                    );
+                }
+            }
+
+            walk(
+                task.children || [],
+                taskPath,
+                level + 1
+            );
+        });
+    }
+
+    function checkSingleAlarm(
+        task,
+        path,
+        type,
+        date,
+        time
+    ) {
+
+        const target = getAlarmTime(
+            date,
+            time,
+            task.alarmBefore
+        );
+
+        if (target === null) return;
+
+        const key =
+            path + "|" + type + "|" + target;
+
+        if (alarmHistory.has(key)) return;
+
+        if (
+            now >= target &&
+            now < target + 60000
+        ) {
+
+            alarmHistory.add(key);
+
+            messages.push(
+                task.name + "：" + type +
+                (
+                    Number(task.alarmBefore) > 0
+                    ? "まであと" +
+                      task.alarmBefore + "分"
+                    : "時刻です"
+                )
+            );
+        }
+    }
+
+    walk(projects);
+
+    if (messages.length > 0) {
+
+        localStorage.setItem(
+            "cookAlarmHistory",
+            JSON.stringify(
+                Array.from(alarmHistory)
+            )
+        );
+
+        startAlarmSound(
+            messages.join(" ／ ")
+        );
+
+        render();
+    }
+}
+
+// 1秒ごとにアラームを確認
+
+setInterval(checkTaskAlarms, 1000);
+
+// 画面復帰時にも確認
+
+document.addEventListener(
+    "visibilitychange",
+    () => {
+        if (!document.hidden) {
+
+            if (
+                alarmEnabled &&
+                alarmAudioContext.state !== "running"
+            ) {
+                alarmEnabled = false;
+
+                alarmEnableButton.textContent =
+                    "🔔 アラームを再有効化";
+
+                alarmMessage.textContent =
+                    "ボタンを押して再有効化してください";
+            }
+
+            checkTaskAlarms();
+        }
+    }
+);
