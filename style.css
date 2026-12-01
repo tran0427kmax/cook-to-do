@@ -1,0 +1,665 @@
+
+/* 基本カラー設定 */
+:root {
+    --background: #121212;
+    --card: #222222;
+    --accent: #ff9e42;
+    --text: #ffffff;
+    --subtext: #999999;
+    --success: #6ac99a;
+    --danger: #ff5252;
+}
+
+/* 基本設定 */
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    background: var(--background);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont,
+        "Segoe UI", "Meiryo", sans-serif;
+    min-height: 100vh;
+}
+
+/* ヘッダー */
+header {
+    max-width: 600px;
+    margin: auto;
+    padding: 30px 20px 20px;
+}
+
+header h1 {
+    margin: 0;
+    font-size: 32px;
+    letter-spacing: 2px;
+}
+
+header p {
+    margin: 5px 0 0;
+    color: var(--subtext);
+    font-size: 13px;
+}
+
+/* メイン画面 */
+main {
+    max-width: 600px;
+    margin: auto;
+    padding: 0 20px 110px;
+}
+
+h2 {
+    font-size: 17px;
+    margin: 0;
+}
+
+/* 進捗カード */
+.summary {
+    background: var(--card);
+    border-radius: 16px;
+    padding: 20px;
+    margin-bottom: 25px;
+}
+
+#progress-text {
+    color: var(--accent);
+    font-size: 36px;
+    font-weight: bold;
+    margin: 10px 0;
+}
+
+/* 進捗バー */
+progress {
+    appearance: none;
+    -webkit-appearance: none;
+    width: 100%;
+    height: 8px;
+    border: none;
+    border-radius: 10px;
+    overflow: hidden;
+    background: #404040;
+}
+
+progress::-webkit-progress-bar {
+    background: #404040;
+}
+
+progress::-webkit-progress-value {
+    background: var(--accent);
+    border-radius: 10px;
+}
+
+progress::-moz-progress-bar {
+    background: var(--accent);
+}
+
+/* タスク一覧 */
+.section-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 15px;
+}
+
+#project-list {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+/* タスクカード */
+.project-card {
+    background: var(--card);
+    padding: 18px;
+    border-radius: 14px;
+}
+
+.completed {
+    color: var(--success);
+}
+
+.overdue {
+    color: var(--danger);
+}
+
+/* ボタン */
+button {
+    border: none;
+    border-radius: 8px;
+    padding: 12px 16px;
+    font-size: 14px;
+    font-weight: bold;
+    cursor: pointer;
+    font-family: inherit;
+}
+
+#add-project {
+    background: var(--accent);
+    color: #121212;
+}
+
+button:active {
+    opacity: 0.7;
+}
+
+/* 下部ナビゲーション */
+.bottom-nav {
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    width: 100%;
+    display: flex;
+    justify-content: center;
+    background: #1a1a1a;
+    border-top: 1px solid #333333;
+    padding: 10px 0;
+    padding-bottom: calc(10px + env(safe-area-inset-bottom));
+}
+
+.bottom-nav button {
+    background: transparent;
+    color: var(--subtext);
+    flex: 1;
+    max-width: 200px;
+}
+
+#home-btn {
+    color: var(--accent);
+}
+
+
+/* STEP 10：タスク一覧の改善 */
+
+.task-card {
+    border-radius: 12px;
+    padding: 12px;
+}
+
+.level-0 {
+    background: var(--card);
+    padding: 16px;
+}
+
+.level-1 {
+    background: #292929;
+    margin-top: 8px;
+}
+
+.level-2 {
+    background: transparent;
+    padding: 8px 4px;
+    border-bottom: 1px solid #383838;
+    border-radius: 0;
+}
+
+.task-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 36px;
+}
+
+.task-row input[type="checkbox"] {
+    width: 20px;
+    height: 20px;
+    flex-shrink: 0;
+    accent-color: var(--success);
+    cursor: pointer;
+}
+
+.task-title {
+    flex: 1;
+    font-size: 15px;
+    overflow-wrap: anywhere;
+    cursor: pointer;
+}
+
+.level-0 > .task-row > .task-title {
+    font-size: 17px;
+    font-weight: bold;
+}
+
+.task-done {
+    color: var(--success);
+    text-decoration: line-through;
+}
+
+.task-progress {
+    color: var(--accent);
+    font-size: 13px;
+    white-space: nowrap;
+}
+
+.task-count {
+    color: var(--subtext);
+    font-size: 12px;
+    margin: 4px 0 4px 30px;
+}
+
+.task-children {
+    margin-top: 10px;
+    padding-left: 8px;
+    border-left: 2px solid #444444;
+}
+
+.toggle-btn,
+.menu-btn {
+    background: transparent;
+    color: var(--subtext);
+    padding: 6px;
+    flex-shrink: 0;
+}
+
+.menu-btn {
+    font-size: 24px;
+}
+
+.task-menu {
+    background: #333333;
+    border-radius: 8px;
+    padding: 6px;
+    margin: 8px 0;
+}
+
+.task-menu[hidden] {
+    display: none;
+}
+
+.task-menu button {
+    display: block;
+    width: 100%;
+    text-align: left;
+    background: transparent;
+    color: var(--text);
+}
+
+.task-menu .delete-btn {
+    color: var(--danger);
+}
+
+.add-child-btn {
+    background: transparent;
+    color: var(--accent);
+    font-size: 13px;
+    margin-top: 8px;
+    padding: 10px;
+}
+
+#total-count {
+    color: var(--subtext);
+    font-size: 12px;
+    margin-top: 10px;
+}
+
+
+/* STEP 11：タスク設定画面 */
+
+[hidden] {
+    display: none !important;
+}
+
+#task-dialog {
+    background: var(--card);
+    color: var(--text);
+    border: 1px solid #444444;
+    border-radius: 18px;
+    width: calc(100% - 30px);
+    max-width: 440px;
+    max-height: 90vh;
+    padding: 24px;
+    overflow-y: auto;
+    color-scheme: dark;
+}
+
+#task-dialog::backdrop {
+    background: rgba(0, 0, 0, 0.75);
+}
+
+#task-dialog h2 {
+    font-size: 22px;
+    margin-bottom: 10px;
+}
+
+#task-path {
+    color: var(--subtext);
+    font-size: 12px;
+    margin-bottom: 20px;
+}
+
+#task-form label {
+    display: block;
+    color: #cccccc;
+    font-size: 13px;
+    margin: 12px 0 6px;
+}
+
+#task-form input:not([type="checkbox"]),
+#task-form select,
+#task-form textarea {
+    width: 100%;
+    min-width: 0;
+    background: #151515;
+    color: var(--text);
+    border: 1px solid #444444;
+    border-radius: 8px;
+    padding: 12px;
+    font-size: 16px;
+    font-family: inherit;
+}
+
+#task-form textarea {
+    resize: vertical;
+}
+
+#task-form input:focus,
+#task-form select:focus,
+#task-form textarea:focus {
+    outline: 1px solid var(--accent);
+}
+
+.form-section {
+    border-top: 1px solid #444444;
+    margin-top: 20px;
+    padding-top: 15px;
+}
+
+.form-section h3 {
+    color: var(--accent);
+    font-size: 15px;
+    margin: 0;
+}
+
+#task-form .alarm-check {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-top: 12px;
+}
+
+.alarm-check input {
+    width: 18px;
+    height: 18px;
+    accent-color: var(--accent);
+}
+
+.dialog-actions {
+    display: flex;
+    gap: 10px;
+    margin-top: 24px;
+}
+
+.dialog-actions button {
+    flex: 1;
+}
+
+#cancel-task {
+    background: #444444;
+    color: var(--text);
+}
+
+#save-task {
+    background: var(--accent);
+    color: #121212;
+}
+
+/* タスク一覧の日時表示 */
+
+.task-schedule {
+    color: var(--subtext);
+    font-size: 12px;
+    line-height: 1.8;
+    margin: 5px 0 5px 30px;
+}
+
+.task-schedule.overdue {
+    color: var(--danger);
+}
+
+.task-memo {
+    color: var(--subtext);
+    font-size: 12px;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    margin: 6px 0 6px 30px;
+}
+
+.alarm-icon {
+    font-size: 14px;
+    color: var(--accent);
+    flex-shrink: 0;
+}
+
+
+
+/* ========================================
+   STEP 12：カレンダー
+======================================== */
+
+.calendar-card {
+    background: var(--card);
+    border-radius: 16px;
+    padding: 16px;
+    margin-bottom: 25px;
+}
+
+.calendar-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 12px;
+}
+
+.calendar-header h2 {
+    font-size: 20px;
+}
+
+.calendar-header button {
+    background: transparent;
+    color: var(--text);
+    font-size: 18px;
+    padding: 10px;
+}
+
+.calendar-toolbar {
+    display: flex;
+    justify-content: flex-end;
+    margin-bottom: 12px;
+}
+
+#today-btn {
+    background: #333333;
+    color: var(--accent);
+    padding: 6px 14px;
+    font-size: 12px;
+}
+
+.calendar-weekdays,
+#calendar-grid {
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    gap: 4px;
+}
+
+.calendar-weekdays span {
+    text-align: center;
+    color: var(--subtext);
+    font-size: 12px;
+    padding: 8px 0;
+}
+
+.calendar-weekdays span:first-child {
+    color: var(--danger);
+}
+
+.calendar-weekdays span:last-child {
+    color: #6ba8ff;
+}
+
+.calendar-day {
+    background: transparent;
+    color: var(--text);
+    min-height: 46px;
+    padding: 4px 0;
+    border: 1px solid transparent;
+    border-radius: 8px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    font-size: 14px;
+}
+
+.calendar-day.sunday {
+    color: var(--danger);
+}
+
+.calendar-day.saturday {
+    color: #6ba8ff;
+}
+
+.calendar-day.today {
+    border-color: var(--accent);
+}
+
+.calendar-day.selected {
+    background: var(--accent);
+    color: #121212;
+    font-weight: bold;
+}
+
+.calendar-dot {
+    width: 5px;
+    height: 5px;
+    border-radius: 50%;
+    background: var(--accent);
+}
+
+.calendar-day.selected .calendar-dot {
+    background: #121212;
+}
+
+.calendar-legend {
+    text-align: center;
+    font-size: 11px;
+    color: var(--subtext);
+    margin-top: 15px;
+}
+
+.calendar-legend span {
+    color: var(--accent);
+}
+
+#daily-count {
+    color: var(--subtext);
+    font-size: 12px;
+}
+
+#daily-tasks {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.daily-task {
+    background: var(--card);
+    border-radius: 12px;
+    padding: 15px;
+    border-left: 3px solid var(--accent);
+}
+
+.daily-task.is-done {
+    border-left-color: var(--success);
+}
+
+.daily-task.is-overdue {
+    border-left-color: var(--danger);
+}
+
+.daily-time {
+    color: var(--accent);
+    font-size: 13px;
+    margin-bottom: 8px;
+}
+
+.daily-title {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.daily-title input {
+    width: 20px;
+    height: 20px;
+    accent-color: var(--success);
+    flex-shrink: 0;
+}
+
+.daily-name {
+    flex: 1;
+    font-size: 15px;
+    overflow-wrap: anywhere;
+}
+
+.daily-path {
+    color: var(--subtext);
+    font-size: 11px;
+    margin: 8px 0 0 30px;
+    overflow-wrap: anywhere;
+}
+
+.daily-edit {
+    background: transparent;
+    color: var(--subtext);
+    padding: 6px;
+    font-size: 20px;
+}
+
+.empty-schedule {
+    background: var(--card);
+    border-radius: 12px;
+    padding: 30px;
+    text-align: center;
+    color: var(--subtext);
+    font-size: 13px;
+}
+
+/* ナビゲーションの選択状態 */
+
+.bottom-nav button#home-btn {
+    color: var(--subtext);
+}
+
+.bottom-nav button.active {
+    color: var(--accent) !important;
+}
+
+
+
+/* COOK TO DO ロゴ */
+
+.app-logo {
+    font-family: "Comic Sans MS", "Chalkboard SE", cursive;
+    font-size: 36px;
+    font-weight: 700;
+    letter-spacing: 1px;
+    color: #ffffff;
+    margin-bottom: 4px;
+}
+
+.app-logo span {
+    color: #ff9e42;
+}
+
+/* 正式ロゴ画像 */
+
+.logo-image {
+    display: block;
+    width: 100%;
+    max-width: 340px;
+    height: auto;
+    margin: 0 auto;
+}

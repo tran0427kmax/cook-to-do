@@ -1,0 +1,166 @@
+
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#121212">
+    <title>COOK TO DO</title>
+    <link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+    <link rel="stylesheet" href="style.css">
+    <script src="app.js" defer></script>
+</head>
+<body>
+
+<header>
+    <img src="logo.png" class="logo-image" alt="COOK TO DO">
+</header>
+
+    <main>
+        <section class="summary">
+            <h2>作業進捗</h2>
+            <div id="progress-text">0%</div>
+            <progress id="progress-bar" value="0" max="100"></progress>
+        </section>
+
+        <section class="projects">
+            <div class="section-header">
+                <h2>タスク一覧</h2>
+                <button id="add-project">＋ 新規作成</button>
+            </div>
+
+            <div id="project-list"></div>
+        </section>
+    </main>
+
+<!-- カレンダー画面 -->
+<main id="calendar-page" hidden>
+
+    <section class="calendar-card">
+
+        <div class="calendar-header">
+            <button id="prev-month">❮</button>
+            <h2 id="calendar-month"></h2>
+            <button id="next-month">❯</button>
+        </div>
+
+        <div class="calendar-toolbar">
+            <button id="today-btn">今日</button>
+        </div>
+
+        <div class="calendar-weekdays">
+            <span>日</span>
+            <span>月</span>
+            <span>火</span>
+            <span>水</span>
+            <span>木</span>
+            <span>金</span>
+            <span>土</span>
+        </div>
+
+        <div id="calendar-grid"></div>
+
+        <div class="calendar-legend">
+            <span>●</span> タスクあり
+        </div>
+
+    </section>
+
+    <section class="daily-section">
+
+        <div class="section-header">
+            <h2 id="selected-date"></h2>
+            <span id="daily-count"></span>
+        </div>
+
+        <div id="daily-tasks"></div>
+
+    </section>
+
+</main>
+
+
+    <nav class="bottom-nav">
+        <button id="home-btn">ホーム</button>
+        <button id="calendar-btn">カレンダー</button>
+        <button id="settings-btn">設定</button>
+    </nav>
+
+<!-- タスク設定画面 -->
+<dialog id="task-dialog">
+    <form id="task-form">
+
+        <h2 id="dialog-title">タスク設定</h2>
+        <p id="task-path"></p>
+
+        <label for="task-name">項目名</label>
+        <input type="text" id="task-name" required>
+
+        <div class="form-section">
+            <h3>作業開始</h3>
+
+            <label for="start-date">開始日</label>
+            <input type="date" id="start-date">
+
+            <div class="time-setting">
+                <label for="start-time">開始時刻</label>
+                <input type="time" id="start-time">
+
+                <label class="alarm-check">
+                    <input type="checkbox" id="start-alarm">
+                    開始アラーム
+                </label>
+            </div>
+        </div>
+
+        <div class="form-section">
+            <h3>作業完了予定</h3>
+
+            <label for="end-date">完了予定日</label>
+            <input type="date" id="end-date">
+
+            <div class="time-setting">
+                <label for="end-time">終了予定時刻</label>
+                <input type="time" id="end-time">
+
+                <label class="alarm-check">
+                    <input type="checkbox" id="end-alarm">
+                    終了アラーム
+                </label>
+            </div>
+        </div>
+
+        <div id="alarm-setting">
+            <label for="alarm-before">通知タイミング</label>
+            <select id="alarm-before">
+                <option value="0">予定時刻ちょうど</option>
+                <option value="5">5分前</option>
+                <option value="10">10分前</option>
+                <option value="15">15分前</option>
+                <option value="30">30分前</option>
+                <option value="60">1時間前</option>
+                <option value="1440">1日前</option>
+            </select>
+        </div>
+
+        <label for="task-memo">メモ</label>
+        <textarea id="task-memo" rows="3"
+            placeholder="作業内容・注意事項など"></textarea>
+
+        <div class="dialog-actions">
+            <button type="button" id="cancel-task">
+                キャンセル
+            </button>
+            <button type="submit" id="save-task">
+                保存
+            </button>
+        </div>
+
+    </form>
+</dialog>
+
+
+</body>
+</html>

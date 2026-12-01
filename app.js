@@ -1,0 +1,1018 @@
+
+// ========================================
+// MY TODO
+// STEP 11：日時設定・タスク管理
+// ========================================
+
+// データの読み込み
+let projects = JSON.parse(
+    localStorage.getItem("myTodoProjects") || "[]"
+);
+
+// データの保存
+function saveData() {
+    localStorage.setItem(
+        "myTodoProjects",
+        JSON.stringify(projects)
+    );
+}
+
+// タスクの作成
+function createTask(name) {
+    return {
+        name: name,
+        done: false,
+        expanded: true,
+        startDate: "",
+        startTime: "",
+        endDate: "",
+        endTime: "",
+        startAlarm: false,
+        endAlarm: false,
+        alarmBefore: 0,
+        memo: "",
+        children: []
+    };
+}
+
+// 旧データへの対応
+function migrateTask(task) {
+    const defaults = createTask(task.name);
+
+    Object.keys(defaults).forEach(key => {
+        if (task[key] === undefined) {
+            task[key] = defaults[key];
+        }
+    });
+
+    task.children.forEach(migrateTask);
+}
+
+projects.forEach(migrateTask);
+
+// ========================================
+// 進捗管理
+// ========================================
+
+function getTasks(task) {
+    if (task.children.length === 0) {
+        return [task];
+    }
+
+    return task.children.flatMap(getTasks);
+}
+
+function getCounts(tasks) {
+    const all = tasks.flatMap(getTasks);
+
+    return {
+        total: all.length,
+        done: all.filter(t => t.done).length
+    };
+}
+
+function getProgress(tasks) {
+    const counts = getCounts(tasks);
+
+    return counts.total
+        ? Math.round(counts.done / counts.total * 100)
+        : 0;
+}
+
+function setDone(task, value) {
+    task.done = value;
+
+    task.children.forEach(child => {
+        setDone(child, value);
+    });
+}
+
+// ========================================
+// タスク設定画面
+// ========================================
+
+const dialog = document.getElementById("task-dialog");
+const form = document.getElementById("task-form");
+
+let editingTask = null;
+let targetList = null;
+let parentTask = null;
+let editingLevel = 0;
+
+function field(id) {
+    return document.getElementById(id);
+}
+
+function openTaskDialog(
+    task,
+    level,
+    list,
+    parent = null,
+    path = ""
+) {
+    editingTask = task;
+    targetList = list;
+    parentTask = parent;
+    editingLevel = level;
+
+    const data = task || createTask("");
+
+    const labels = ["大分類", "中分類", "小分類"];
+
+    field("dialog-title").textContent =
+        labels[level] + (task ? "の設定" : "の作成");
+
+    field("task-path").textContent =
+        path || labels[level];
+
+    field("task-name").value = data.name;
+
+    field("start-date").value = data.startDate;
+    field("start-time").value = data.startTime;
+
+    field("end-date").value = data.endDate;
+    field("end-time").value = data.endTime;
+
+    field("start-alarm").checked = data.startAlarm;
+    field("end-alarm").checked = data.endAlarm;
+
+    field("alarm-before").value = data.alarmBefore;
+    field("task-memo").value = data.memo;
+
+    // 大分類では時刻とアラームを非表示
+    document.querySelectorAll(".time-setting")
+        .forEach(el => el.hidden = level === 0);
+
+    field("alarm-setting").hidden = level === 0;
+
+    dialog.showModal();
+}
+
+// キャンセル
+field("cancel-task").onclick = () => {
+    dialog.close();
+};
+
+// 保存
+form.onsubmit = event => {
+    event.preventDefault();
+
+    const name = field("task-name").value.trim();
+
+    if (!name) {
+        alert("項目名を入力してください。");
+        return;
+    }
+
+    const startDate = field("start-date").value;
+    const endDate = field("end-date").value;
+
+    const startTime = editingLevel === 0
+        ? ""
+        : field("start-time").value;
+
+    const endTime = editingLevel === 0
+        ? ""
+        : field("end-time").value;
+
+    const startAlarm = editingLevel > 0
+        && field("start-alarm").checked;
+
+    const endAlarm = editingLevel > 0
+        && field("end-alarm").checked;
+
+    // 日時の入力チェック
+    if (startTime && !startDate) {
+        alert("開始日を設定してください。");
+        return;
+    }
+
+    if (endTime && !endDate) {
+        alert("完了予定日を設定してください。");
+        return;
+    }
+
+    if (startAlarm && (!startDate || !startTime)) {
+        alert("開始アラームには開始日と時刻が必要です。");
+        return;
+    }
+
+    if (endAlarm && (!endDate || !endTime)) {
+        alert("終了アラームには完了予定日と時刻が必要です。");
+        return;
+    }
+
+    if (startDate && endDate) {
+        const start = new Date(
+            startDate + "T" + (startTime || "00:00")
+        );
+
+        const end = new Date(
+            endDate + "T" + (endTime || "23:59")
+        );
+
+        if (end < start) {
+            alert("終了日時は開始日時以降にしてください。");
+            return;
+        }
+    }
+
+    const data = {
+        name,
+        startDate,
+        startTime,
+        endDate,
+        endTime,
+        startAlarm,
+        endAlarm,
+        alarmBefore: Number(field("alarm-before").value),
+        memo: field("task-memo").value
+    };
+
+    if (editingTask) {
+        Object.assign(editingTask, data);
+    } else {
+        const newTask = createTask(name);
+
+        Object.assign(newTask, data);
+        targetList.push(newTask);
+
+        if (parentTask) {
+            parentTask.expanded = true;
+        }
+    }
+
+    dialog.close();
+    update();
+};
+
+// 大分類の追加
+field("add-project").onclick = () => {
+    openTaskDialog(null, 0, projects);
+};
+
+// ========================================
+// 日時表示
+// ========================================
+
+function formatDate(date) {
+    if (!date) return "";
+
+    const d = new Date(date + "T00:00:00");
+    const days = ["日", "月", "火", "水", "木", "金", "土"];
+
+    return (
+        (d.getMonth() + 1) + "/" +
+        d.getDate() + "(" +
+        days[d.getDay()] + ")"
+    );
+}
+
+function isOverdue(task) {
+    if (!task.endDate) return false;
+
+    if (getTasks(task).every(t => t.done)) {
+        return false;
+    }
+
+    const end = new Date(
+        task.endDate + "T" +
+        (task.endTime || "23:59:59")
+    );
+
+    return new Date() > end;
+}
+
+// ========================================
+// ボタンの作成
+// ========================================
+
+function makeButton(text, action, className = "") {
+    const button = document.createElement("button");
+
+    button.type = "button";
+    button.textContent = text;
+    button.className = className;
+    button.onclick = action;
+
+    return button;
+}
+
+// ========================================
+// タスク一覧の表示
+// ========================================
+
+function renderTask(task, level, parent, parentPath = "") {
+    const card = document.createElement("div");
+
+    card.className = "task-card level-" + level;
+
+    const path = parentPath
+        ? parentPath + " ＞ " + task.name
+        : task.name;
+
+    const row = document.createElement("div");
+    row.className = "task-row";
+
+    // 展開・折りたたみ
+    if (level < 2) {
+        row.appendChild(makeButton(
+            task.expanded ? "▼" : "▶",
+            () => {
+                task.expanded = !task.expanded;
+                update();
+            },
+            "toggle-btn"
+        ));
+    }
+
+    // 完了チェック
+    const counts = getCounts([task]);
+    const checkbox = document.createElement("input");
+
+    checkbox.type = "checkbox";
+    checkbox.checked = counts.done === counts.total;
+
+    checkbox.indeterminate =
+        counts.done > 0 && counts.done < counts.total;
+
+    checkbox.onchange = () => {
+        setDone(task, checkbox.checked);
+        update();
+    };
+
+    row.appendChild(checkbox);
+
+    // 項目名
+    const title = document.createElement("span");
+
+    title.textContent = task.name;
+    title.className = "task-title";
+
+    if (checkbox.checked) {
+        title.classList.add("task-done");
+    }
+
+    if (level < 2) {
+        title.onclick = () => {
+            task.expanded = !task.expanded;
+            update();
+        };
+    }
+
+    row.appendChild(title);
+
+    // アラームマーク
+    if (task.startAlarm || task.endAlarm) {
+        const bell = document.createElement("span");
+
+        bell.textContent = "🔔";
+        bell.className = "alarm-icon";
+        bell.title = "アラーム設定あり";
+
+        row.appendChild(bell);
+    }
+
+    // 進捗率
+    if (level < 2) {
+        const progress = document.createElement("span");
+
+        progress.className = "task-progress";
+        progress.textContent = getProgress([task]) + "%";
+
+        row.appendChild(progress);
+    }
+
+    // 操作メニュー
+    const menu = document.createElement("div");
+
+    menu.className = "task-menu";
+    menu.hidden = true;
+
+    row.appendChild(makeButton("⋮", () => {
+        const wasHidden = menu.hidden;
+
+        document.querySelectorAll(".task-menu")
+            .forEach(m => m.hidden = true);
+
+        menu.hidden = !wasHidden;
+    }, "menu-btn"));
+
+    card.appendChild(row);
+
+    // 開始・終了日時
+    if (task.startDate || task.endDate) {
+        const schedule = document.createElement("div");
+
+        schedule.className = "task-schedule";
+
+        if (isOverdue(task)) {
+            schedule.classList.add("overdue");
+        }
+
+        if (task.startDate) {
+            const start = document.createElement("div");
+
+            start.textContent =
+                "開始： " + formatDate(task.startDate) +
+                " " + task.startTime;
+
+            schedule.appendChild(start);
+        }
+
+        if (task.endDate) {
+            const end = document.createElement("div");
+
+            end.textContent =
+                "期限： " + formatDate(task.endDate) +
+                " " + task.endTime;
+
+            schedule.appendChild(end);
+        }
+
+        if (isOverdue(task)) {
+            const warning = document.createElement("div");
+
+            warning.textContent = "⚠ 期限超過";
+            schedule.appendChild(warning);
+        }
+
+        card.appendChild(schedule);
+    }
+
+    // メモ
+    if (task.memo) {
+        const memo = document.createElement("div");
+
+        memo.className = "task-memo";
+        memo.textContent = "メモ： " + task.memo;
+
+        card.appendChild(memo);
+    }
+
+    // 子分類の追加
+    function addChild() {
+        openTaskDialog(
+            null,
+            level + 1,
+            task.children,
+            task,
+            path
+        );
+    }
+
+    if (level < 2) {
+        menu.appendChild(makeButton(
+            level === 0 ? "中分類を追加" : "小分類を追加",
+            addChild
+        ));
+    }
+
+    // タスク設定
+    menu.appendChild(makeButton(
+        "タスク設定・編集",
+        () => openTaskDialog(
+            task,
+            level,
+            parent,
+            null,
+            path
+        )
+    ));
+
+    // 削除
+    menu.appendChild(makeButton("削除", () => {
+        if (!confirm(task.name + " を削除しますか？")) {
+            return;
+        }
+
+        parent.splice(parent.indexOf(task), 1);
+        update();
+    }, "delete-btn"));
+
+    card.appendChild(menu);
+
+    // 完了件数
+    if (level < 2) {
+        const detail = document.createElement("div");
+
+        detail.className = "task-count";
+        detail.textContent =
+            counts.done + " / " + counts.total + " 完了";
+
+        card.appendChild(detail);
+    }
+
+    // 子分類の表示
+    if (level < 2 && task.expanded) {
+        const children = document.createElement("div");
+
+        children.className = "task-children";
+
+        task.children.forEach(child => {
+            children.appendChild(
+                renderTask(
+                    child,
+                    level + 1,
+                    task.children,
+                    path
+                )
+            );
+        });
+
+        children.appendChild(makeButton(
+            level === 0
+                ? "＋ 中分類を追加"
+                : "＋ 小分類を追加",
+            addChild,
+            "add-child-btn"
+        ));
+
+        card.appendChild(children);
+    }
+
+    return card;
+}
+
+// ========================================
+// 画面更新
+// ========================================
+
+function render() {
+    const list = field("project-list");
+
+    list.innerHTML = "";
+
+    projects.forEach(project => {
+        list.appendChild(
+            renderTask(project, 0, projects)
+        );
+    });
+
+    const progress = getProgress(projects);
+    const counts = getCounts(projects);
+
+    field("progress-text").textContent = progress + "%";
+    field("progress-bar").value = progress;
+
+    let detail = field("total-count");
+
+    if (!detail) {
+        detail = document.createElement("div");
+        detail.id = "total-count";
+
+        field("progress-bar").after(detail);
+    }
+
+    detail.textContent =
+        counts.done + " / " + counts.total + " 項目完了";
+}
+
+function update() {
+    saveData();
+    render();
+}
+
+// 初回表示
+render();
+
+
+// ========================================
+// STEP 12：カレンダー機能
+// ========================================
+
+let currentPage = "home";
+
+const today = new Date();
+
+let calendarYear = today.getFullYear();
+let calendarMonth = today.getMonth();
+let selectedDate = toDateKey(today);
+
+// 日付をYYYY-MM-DD形式に変換
+function toDateKey(date) {
+    const y = date.getFullYear();
+
+    const m = String(
+        date.getMonth() + 1
+    ).padStart(2, "0");
+
+    const d = String(
+        date.getDate()
+    ).padStart(2, "0");
+
+    return `${y}-${m}-${d}`;
+}
+
+// 全分類のタスクを取得
+function getAllCalendarTasks() {
+    const result = [];
+
+    function walk(tasks, level, parentPath) {
+        tasks.forEach(task => {
+
+            const path = parentPath
+                ? parentPath + " ＞ " + task.name
+                : task.name;
+
+            result.push({
+                task: task,
+                level: level,
+                parent: tasks,
+                path: path,
+                parentPath: parentPath
+            });
+
+            walk(
+                task.children,
+                level + 1,
+                path
+            );
+        });
+    }
+
+    walk(projects, 0, "");
+
+    return result;
+}
+
+// 指定日のタスクを取得
+function getTasksForDate(date) {
+    return getAllCalendarTasks()
+        .filter(item => {
+
+            const task = item.task;
+
+            if (!task.startDate && !task.endDate) {
+                return false;
+            }
+
+            const start =
+                task.startDate || task.endDate;
+
+            const end =
+                task.endDate || task.startDate;
+
+            return date >= start && date <= end;
+        })
+        .sort((a, b) => {
+
+            const timeA =
+                a.task.startDate === date
+                    ? a.task.startTime || ""
+                    : "";
+
+            const timeB =
+                b.task.startDate === date
+                    ? b.task.startTime || ""
+                    : "";
+
+            return timeA.localeCompare(timeB);
+        });
+}
+
+// ========================================
+// 画面切り替え
+// ========================================
+
+const homePage = document.querySelector("main");
+
+function showPage(page) {
+    currentPage = page;
+
+    homePage.hidden = page !== "home";
+
+    field("calendar-page").hidden =
+        page !== "calendar";
+
+    document.querySelectorAll(".bottom-nav button")
+        .forEach(button => {
+            button.classList.remove("active");
+        });
+
+    field(page + "-btn").classList.add("active");
+
+    if (page === "home") {
+        render();
+    }
+
+    if (page === "calendar") {
+        renderCalendar();
+    }
+
+    window.scrollTo(0, 0);
+}
+
+field("home-btn").onclick = () => {
+    showPage("home");
+};
+
+field("calendar-btn").onclick = () => {
+    showPage("calendar");
+};
+
+// ========================================
+// 月の切り替え
+// ========================================
+
+function changeMonth(amount) {
+    const date = new Date(
+        calendarYear,
+        calendarMonth + amount,
+        1
+    );
+
+    calendarYear = date.getFullYear();
+    calendarMonth = date.getMonth();
+    selectedDate = toDateKey(date);
+
+    renderCalendar();
+}
+
+field("prev-month").onclick = () => {
+    changeMonth(-1);
+};
+
+field("next-month").onclick = () => {
+    changeMonth(1);
+};
+
+field("today-btn").onclick = () => {
+    const now = new Date();
+
+    calendarYear = now.getFullYear();
+    calendarMonth = now.getMonth();
+    selectedDate = toDateKey(now);
+
+    renderCalendar();
+};
+
+// ========================================
+// カレンダーの表示
+// ========================================
+
+function renderCalendar() {
+    const grid = field("calendar-grid");
+
+    grid.innerHTML = "";
+
+    field("calendar-month").textContent =
+        calendarYear + "年 " +
+        (calendarMonth + 1) + "月";
+
+    const firstDay = new Date(
+        calendarYear,
+        calendarMonth,
+        1
+    ).getDay();
+
+    const lastDay = new Date(
+        calendarYear,
+        calendarMonth + 1,
+        0
+    ).getDate();
+
+    const todayKey = toDateKey(new Date());
+
+    // 月初までの空白
+    for (let i = 0; i < firstDay; i++) {
+        grid.appendChild(
+            document.createElement("div")
+        );
+    }
+
+    // 日付の作成
+    for (let day = 1; day <= lastDay; day++) {
+
+        const date = new Date(
+            calendarYear,
+            calendarMonth,
+            day
+        );
+
+        const key = toDateKey(date);
+
+        const button = document.createElement("button");
+
+        button.type = "button";
+        button.className = "calendar-day";
+
+        if (date.getDay() === 0) {
+            button.classList.add("sunday");
+        }
+
+        if (date.getDay() === 6) {
+            button.classList.add("saturday");
+        }
+
+        if (key === todayKey) {
+            button.classList.add("today");
+        }
+
+        if (key === selectedDate) {
+            button.classList.add("selected");
+        }
+
+        const number = document.createElement("span");
+
+        number.textContent = day;
+        button.appendChild(number);
+
+        // タスクがある日のマーク
+        if (getTasksForDate(key).length > 0) {
+
+            const dot = document.createElement("span");
+
+            dot.className = "calendar-dot";
+            button.appendChild(dot);
+        }
+
+        button.onclick = () => {
+            selectedDate = key;
+            renderCalendar();
+        };
+
+        grid.appendChild(button);
+    }
+
+    renderDailyTasks();
+}
+
+// ========================================
+// 日別スケジュール
+// ========================================
+
+function renderDailyTasks() {
+    const list = field("daily-tasks");
+
+    list.innerHTML = "";
+
+    const items = getTasksForDate(selectedDate);
+
+    field("selected-date").textContent =
+        formatDate(selectedDate) + " の予定";
+
+    field("daily-count").textContent =
+        items.length + "件";
+
+    // 予定がない場合
+    if (items.length === 0) {
+        const empty = document.createElement("div");
+
+        empty.className = "empty-schedule";
+        empty.textContent = "予定はありません";
+
+        list.appendChild(empty);
+        return;
+    }
+
+    items.forEach(item => {
+
+        const task = item.task;
+
+        const card = document.createElement("div");
+
+        card.className = "daily-task";
+
+        const counts = getCounts([task]);
+
+        const done =
+            counts.done === counts.total;
+
+        if (done) {
+            card.classList.add("is-done");
+        }
+
+        if (isOverdue(task)) {
+            card.classList.add("is-overdue");
+        }
+
+        // 時刻表示
+        const time = document.createElement("div");
+
+        time.className = "daily-time";
+
+        const start =
+            task.startDate === selectedDate
+                ? task.startTime
+                : "";
+
+        const end =
+            task.endDate === selectedDate
+                ? task.endTime
+                : "";
+
+        if (start && end) {
+            time.textContent = start + " ～ " + end;
+        } else if (start) {
+            time.textContent = start + " 開始";
+        } else if (end) {
+            time.textContent = end + " 期限";
+        } else {
+            time.textContent = "時刻指定なし";
+        }
+
+        if (task.startAlarm || task.endAlarm) {
+            time.textContent += "  🔔";
+        }
+
+        card.appendChild(time);
+
+        // タスク名とチェック
+        const row = document.createElement("div");
+
+        row.className = "daily-title";
+
+        const checkbox = document.createElement("input");
+
+        checkbox.type = "checkbox";
+        checkbox.checked = done;
+
+        checkbox.indeterminate =
+            counts.done > 0 &&
+            counts.done < counts.total;
+
+        checkbox.onchange = () => {
+            setDone(task, checkbox.checked);
+            update();
+        };
+
+        const name = document.createElement("span");
+
+        name.className = "daily-name";
+        name.textContent = task.name;
+
+        if (done) {
+            name.classList.add("task-done");
+        }
+
+        const edit = makeButton("⋮", () => {
+            openTaskDialog(
+                task,
+                item.level,
+                item.parent,
+                null,
+                item.path
+            );
+        }, "daily-edit");
+
+        row.append(checkbox, name, edit);
+
+        card.appendChild(row);
+
+        // 親分類の表示
+        if (item.parentPath) {
+            const path = document.createElement("div");
+
+            path.className = "daily-path";
+            path.textContent = item.parentPath;
+
+            card.appendChild(path);
+        }
+
+        // メモ
+        if (task.memo) {
+            const memo = document.createElement("div");
+
+            memo.className = "task-memo";
+            memo.textContent = task.memo;
+
+            card.appendChild(memo);
+        }
+
+        list.appendChild(card);
+    });
+}
+
+// ========================================
+// ホーム・カレンダーの同期
+// ========================================
+
+const originalUpdate = update;
+
+update = function () {
+    originalUpdate();
+
+    if (currentPage === "calendar") {
+        renderCalendar();
+    }
+};
+
+// 初期画面
+showPage("home");
+
+// Service Workerの登録
+if ("serviceWorker" in navigator &&
+    location.protocol !== "file:") {
+
+    window.addEventListener("load", () => {
+        navigator.serviceWorker.register("./sw.js")
+            .then(() => {
+                console.log("Service Worker 登録成功");
+            })
+            .catch(error => {
+                console.error("Service Worker 登録失敗", error);
+            });
+    });
+
+}
