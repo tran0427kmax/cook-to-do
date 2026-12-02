@@ -1520,3 +1520,38 @@ function urlBase64ToUint8Array(base64String) {
         char => char.charCodeAt(0)
     );
 }
+// 通知購読状態の自動確認
+async function refreshPushStatus() {
+    if (!("serviceWorker" in navigator) ||
+        !("PushManager" in window) ||
+        !("Notification" in window)) return;
+
+    try {
+        const registration =
+            await navigator.serviceWorker.ready;
+
+        const subscription =
+            await registration.pushManager.getSubscription();
+
+        const active =
+            Notification.permission === "granted" &&
+            !!subscription;
+
+        pushButton.textContent = active
+            ? "📱 通知購読済み"
+            : "📱 バックグラウンド通知を有効化";
+
+        console.log("Push subscription active:", active);
+
+    } catch (error) {
+        console.error("通知状態確認失敗", error);
+    }
+}
+
+window.addEventListener("load", refreshPushStatus);
+
+document.addEventListener("visibilitychange", () => {
+    if (!document.hidden) {
+        refreshPushStatus();
+    }
+});
