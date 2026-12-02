@@ -1411,3 +1411,112 @@ document.addEventListener(
         }
     }
 );
+// ========================================
+// STEP 21：バックグラウンド通知
+// ========================================
+
+const PUSH_API =
+    "https://cook-to-do-notify.tran0427-k.workers.dev";
+
+const pushButton = document.createElement("button");
+
+pushButton.textContent = "📱 バックグラウンド通知を有効化";
+
+pushButton.style.cssText = `
+    width: 100%;
+    padding: 12px;
+    margin-top: 8px;
+    background: #3498db;
+    color: white;
+    border: none;
+    border-radius: 10px;
+    font-size: 14px;
+    font-weight: bold;
+    cursor: pointer;
+`;
+
+alarmPanel.appendChild(pushButton);
+
+pushButton.onclick = async () => {
+
+    if (
+        !("Notification" in window) ||
+        !("serviceWorker" in navigator) ||
+        !("PushManager" in window)
+    ) {
+        alert("この環境はプッシュ通知に対応していません。");
+        return;
+    }
+
+    if (location.protocol !== "https:") {
+        alert("GitHub Pages上で設定してください。");
+        return;
+    }
+
+    try {
+
+        const permission =
+            await Notification.requestPermission();
+
+        if (permission !== "granted") {
+            alert("通知の許可が必要です。");
+            return;
+        }
+
+        const response = await fetch(
+            PUSH_API + "/public-key"
+        );
+
+        if (!response.ok) {
+            throw new Error("公開鍵取得失敗");
+        }
+
+        const data = await response.json();
+
+        const registration =
+            await navigator.serviceWorker.ready;
+
+        let subscription =
+            await registration.pushManager.getSubscription();
+
+        if (!subscription) {
+
+            subscription =
+                await registration.pushManager.subscribe({
+                    userVisibleOnly: true,
+                    applicationServerKey:
+                        urlBase64ToUint8Array(data.publicKey)
+                });
+        }
+
+        pushButton.textContent = "📱 通知購読済み";
+
+        alarmMessage.textContent =
+            "端末の通知購読が完了しました。";
+
+    } catch (error) {
+
+        console.error(error);
+
+        alert("通知設定に失敗しました：" + error.message);
+
+    }
+};
+
+// 公開鍵の形式変換
+function urlBase64ToUint8Array(base64String) {
+
+    const padding =
+        "=".repeat((4 - base64String.length % 4) % 4);
+
+    const base64 = (base64String + padding)
+        .replace(/-/g, "+")
+        .replace(/_/g, "/");
+
+    const rawData = window.atob(base64);
+
+    return Uint8Array.from(
+        rawData,
+        char => char.charCodeAt(0)
+    );
+}

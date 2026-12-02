@@ -1,4 +1,4 @@
-const CACHE_NAME = "cook-to-do-v1";
+const CACHE_NAME = "cook-to-do-v2";
 
 const FILES = [
     "./",
@@ -40,5 +40,55 @@ self.addEventListener("fetch", event => {
         fetch(event.request).catch(() =>
             caches.match(event.request)
         )
+    );
+});// プッシュ通知の受信
+self.addEventListener("push", event => {
+    let data = {};
+
+    if (event.data) {
+        try {
+            data = event.data.json() || {};
+        } catch {
+            data = { body: event.data.text() };
+        }
+    }
+
+    const title = data.title || "COOK TO DO";
+
+    const options = {
+        body: data.body || "調理予定時刻になりました。",
+        icon: "./icon-192.png",
+        badge: "./icon-192.png",
+        tag: data.id || "cook-to-do-alarm",
+        renotify: true
+    };
+
+    event.waitUntil(
+        self.registration.showNotification(title, options)
+    );
+});
+
+// 通知をクリックしたときにアプリを開く
+self.addEventListener("notificationclick", event => {
+    event.notification.close();
+
+    const url = new URL(
+        "./index.html",
+        self.registration.scope
+    ).href;
+
+    event.waitUntil(
+        self.clients.matchAll({
+            type: "window",
+            includeUncontrolled: true
+        }).then(async clients => {
+            for (const client of clients) {
+                if (client.url.startsWith(self.registration.scope)) {
+                    return client.focus();
+                }
+            }
+
+            return self.clients.openWindow(url);
+        })
     );
 });
