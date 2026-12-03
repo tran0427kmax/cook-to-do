@@ -10,13 +10,13 @@
 <link rel="apple-touch-icon" href="icon-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Klee+One:wght@400;600&amp;display=swap">
-    <link rel="stylesheet" href="style.css?v=2.0.7">
-    <script src="app.js?v=2.0.7" defer></script>
+    <link rel="stylesheet" href="style.css?v=2.0.8">
+    <script src="app.js?v=2.0.8" defer></script>
 </head>
 <body>
 
 <header>
-    <div class="brand"><div class="brand-title">COOK <span>TO</span> DO</div><div class="brand-sub">PLAN. PREP. COOK.</div></div><button id="theme-switch" aria-label="テーマ切替">◐</button><button id="alarm-shortcut" aria-label="アラーム設定"><svg viewBox="0 0 24 24"><path d="M5 17h14l-2-4V8a5 5 0 0 0-10 0v5zM10 21h4"/></svg></button>
+    <div class="brand"><svg class="brand-pot" viewBox="0 0 64 64" aria-hidden="true"><path d="M12 29h40l-4 24H16zM8 25h48M26 25v-5h12v5M12 34H5v10h9m38-10h7v10h-9M20 15q-5-5 0-10m12 10q-5-5 0-10m12 10q-5-5 0-10"/></svg><svg class="brand-whisk" viewBox="0 0 64 64" aria-hidden="true"><g transform="rotate(25 32 32)"><ellipse cx="32" cy="20" rx="12" ry="17"/><ellipse cx="32" cy="20" rx="5" ry="17"/><path d="M32 37v23"/></g></svg><div><div class="brand-title">Cook <span>to</span> Do</div><div class="brand-sub">PLAN. PREP. COOK.</div><div class="brand-note-sub">My cooking notebook</div></div></div><button id="theme-switch" aria-label="テーマ切替">◐</button><button id="alarm-shortcut" aria-label="アラーム設定"><svg viewBox="0 0 24 24"><path d="M5 17h14l-2-4V8a5 5 0 0 0-10 0v5zM10 21h4"/></svg></button>
 </header>
 
     <main>
@@ -27,8 +27,8 @@
         </section>
 
         <button id="next-task" class="next-task" type="button" disabled><span class="next-label">◷ NEXT TASK</span><strong id="next-time"></strong><span id="next-name"></span><small id="next-detail"></small></button>
-        <button id="shopping-open" class="shopping-entry" type="button"><span>🛒 買い出しリスト</span><small id="shopping-summary"></small></button>
-        <section id="schedule-notice" class="schedule-notice" hidden><div class="schedule-notice-title">◷ スケジュールのお知らせ</div><p>少し作業時間が重なっています。</p><div id="schedule-overlap-rows"></div><small>同時に進められる作業であれば、そのままで大丈夫です。</small></section>
+        <div class="home-tools"><button id="shopping-open" class="shopping-entry" type="button"><span>🛒 買い出しリスト</span><small id="shopping-summary"></small></button>
+        <button id="overlap-open" class="shopping-entry" type="button" hidden><span>◷ お知らせ</span><small id="overlap-summary"></small></button></div><dialog id="schedule-notice" class="schedule-notice shopping-dialog"><div class="schedule-notice-title">◷ スケジュールのお知らせ</div><p>少し作業時間が重なっています。</p><div id="schedule-overlap-rows"></div><small>同時に進められる作業であれば、そのままで大丈夫です。</small><button id="overlap-close" type="button">閉じる</button></dialog>
         <section class="projects">
             <div class="section-header">
                 <h2>タスク一覧</h2>
@@ -86,7 +86,7 @@
 </main>
 
 
-    <main id="archive-page" hidden><h2>書庫</h2><div id="archive-stats"></div><input id="archive-search" placeholder="料理名・レシピ名から検索"><select id="archive-sort"><option value="date">新しい順</option><option value="rating">評価順</option><option value="count">作成回数順</option></select><div id="archive-list"></div></main>
+    <main id="archive-page" hidden><div class="archive-heading"><svg viewBox="0 0 100 45" aria-hidden="true"><path d="M16 34h68M23 30a27 27 0 0 1 54 0H23zm27-27v5m-4-5h8"/></svg><div class="archive-kicker">MY RECIPE COLLECTION</div><h2>書庫</h2><div class="archive-ornament">—　◇　—</div></div><div id="archive-stats"></div><input id="archive-search" placeholder="料理名・レシピ名から検索"><select id="archive-sort"><option value="date">新しい順</option><option value="rating">評価順</option><option value="count">作成回数順</option></select><div id="archive-list"></div></main>
 <main id="settings-page" hidden><section class="project-card"><h2>設定</h2><p>デザインテーマ</p><div class="theme-options"><button data-theme-choice="dark">DARK</button><button data-theme-choice="light">LIGHT</button><button data-theme-choice="note">NOTE</button></div></section><section class="project-card"><h2>材料入力履歴</h2><button id="material-history-clear" type="button">入力履歴を削除</button></section><section id="alarm-settings" class="project-card"><h2>アラーム・通知</h2></section></main>
 <nav class="bottom-nav">
         <button id="home-btn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 10 9-7 9 7v11h-7v-7h-4v7H3z"/></svg>ホーム</button>

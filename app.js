@@ -415,7 +415,7 @@ function renderTask(task, level, parent, parentPath = "") {
     }, "menu-btn"));
 
     card.appendChild(row);
-    if (level === 0 && scheduleOverlaps(projects).some(x => x.a.root === task || x.b.root === task)) {
+    if (level === 0 && task.expanded && scheduleOverlaps(projects).some(x => x.a.root === task || x.b.root === task)) {
         const note = document.createElement("small"); note.className = "overlap-card-note"; note.textContent = "◷ 作業時間の重なりがあります"; card.append(note);
     }
 
@@ -457,7 +457,7 @@ function renderTask(task, level, parent, parentPath = "") {
         card.appendChild(schedule);
     }
 
-    if (level === 0 && task.scheduleMode === "auto") {
+    if (level === 0 && task.expanded && task.scheduleMode === "auto") {
         const notice = document.createElement("div"); notice.className = "reverse-notice";
         const plan = reversePlan(task);
         notice.textContent = plan ? `材料準備期限：${formatDate(toDateKey(plan.deadline))} ${clockKey(plan.deadline)} ／ 買い出し開始 ${formatDate(toDateKey(plan.shopping))} ${clockKey(plan.shopping)}` : "逆算するには各工程の所要時間を登録してください。";
@@ -716,6 +716,7 @@ const homePage = document.querySelector("main");
 
 function showPage(page) {
     currentPage = page;
+    document.body.dataset.page = page;
 
     homePage.hidden = page !== "home";
     field("archive-page").hidden = page !== "archive";
@@ -1797,7 +1798,7 @@ function scheduleOverlaps(list) {
 }
 function refreshScheduleNotice(){
     const panel=field('schedule-notice');if(!panel)return;
-    const conflicts=scheduleOverlaps(projects);panel.hidden=!conflicts.length;
+    const conflicts=scheduleOverlaps(projects);field("overlap-open").hidden=!conflicts.length;field("overlap-summary").textContent=`時間の重なり ${conflicts.length}件`;if(!conflicts.length&&panel.open)panel.close();
     const rows=field('schedule-overlap-rows');rows.replaceChildren();
     for(const x of conflicts){
         const row=document.createElement('div');row.className='overlap-item';
@@ -1806,6 +1807,8 @@ function refreshScheduleNotice(){
         const names=document.createElement('div');names.textContent=x.a.path+' ／ '+x.b.path;row.append(time,names);rows.append(row);
     }
 }
+field("overlap-open").onclick=()=>field("schedule-notice").showModal();
+field("overlap-close").onclick=()=>field("schedule-notice").close();
 refreshScheduleNotice();
 
 // STEP 26: recipe library. Completed projects and history share one persistent store.
@@ -1833,9 +1836,9 @@ function archiveReuse(r){const d=archiveEl('dialog',undefined,'shopping-dialog a
 function renderArchive(){const list=field('archive-list');if(!list)return;list.replaceChildren();const q=archiveNorm(field('archive-search').value),sort=field('archive-sort').value;const groups=new Map();for(const r of archiveRecords){const k=archiveNorm(r.task.name);if(!groups.has(k))groups.set(k,new Map());const recipes=groups.get(k),rk=archiveNorm(r.recipe);if(!recipes.has(rk))recipes.set(rk,[]);recipes.get(rk).push(r);}
  field('archive-stats').textContent=`料理 ${groups.size}種類 ／ レシピ ${[...groups.values()].reduce((n,g)=>n+g.size,0)}件 ／ 調理実績 ${archiveRecords.length}回`;
  const avg=rs=>{const rated=rs.filter(r=>r.rating);return rated.length?rated.reduce((n,r)=>n+r.rating,0)/rated.length:0;};const latest=rs=>Math.max(...rs.map(r=>Date.parse(r.date)));const cmp=(a,b)=>sort==='count'?b.length-a.length:sort==='rating'?avg(b)-avg(a):latest(b)-latest(a);
- for(const [key,recipes] of [...groups].sort((a,b)=>cmp([...a[1].values()].flat(),[...b[1].values()].flat()))){const all=[...recipes.values()].flat().sort((a,b)=>Date.parse(b.date)-Date.parse(a.date));if(q&&!key.includes(q)&&![...recipes.keys()].some(k=>k.includes(q)))continue;const group=archiveEl('details',undefined,'archive-group');group.open=archiveExpanded.has(key)||!!q;group.ontoggle=()=>{if(group.open)archiveExpanded.add(key);else archiveExpanded.delete(key);};const head=archiveEl('summary');head.append(archivePhoto(all.find(r=>r.photo)||all[0]),archiveEl('span',`${all[0].task.name}　${recipes.size}レシピ ／ ${all.length}回`));group.append(head);
- for(const [rk,rs] of [...recipes].sort((a,b)=>cmp(a[1],b[1]))){if(q&&!key.includes(q)&&!rk.includes(q))continue;rs.sort((a,b)=>Date.parse(b.date)-Date.parse(a.date));const r=rs[0],card=archiveEl('div',undefined,'archive-recipe'),row=archiveEl('div',undefined,'archive-row'),info=archiveEl('div');info.append(archiveEl('strong',r.recipe),archiveEl('small',`${rs.length}回 ／ ${avg(rs)?'★ '+avg(rs).toFixed(1):'評価なし'}`),archiveEl('small','最終：'+toDateKey(new Date(r.date))));row.append(archivePhoto(rs.find(x=>x.photo)||r),info,makeButton('もう一度作る',()=>archiveReuse(r)));card.append(row);const detail=archiveEl('details');detail.append(archiveEl('summary','材料・工程・調理履歴'));for(const m of r.task.materials||[]){const p=materialParts(m);detail.append(archiveEl('p',m.name+' '+[p.count==null?'':p.count+'個',p.grams==null?'':p.grams+'g',p.legacy].filter(Boolean).join(' ／ ')));}function steps(t,depth){for(const c of t.children){detail.append(archiveEl('p','　'.repeat(depth)+c.name+' '+(durationOf(c)||'')+(durationOf(c)?'分':'')+(c.memo?' ／ '+c.memo:'')));steps(c,depth+1);}}steps(r.task,0);if(r.task.memo)detail.append(archiveEl('p',r.task.memo));for(const h of rs){const line=archiveEl('div',undefined,'archive-history');line.append(archiveEl('strong',toDateKey(new Date(h.date))+'　'+(h.rating?'★'.repeat(h.rating):'評価なし')),archiveEl('p',h.memo||'感想なし'));if(h.photo)line.append(archivePhoto(h));line.append(makeButton('編集',()=>archiveRecordDialog(h.task,h)),makeButton('ホームに戻す',()=>{if(!confirm('この記録をホームに戻しますか？'))return;const t=archiveClone(h.task);setDone(t,false);t.expanded=false;t.recipeName=h.recipe;projects.push(t);archiveRecords=archiveRecords.filter(x=>x.id!==h.id);archiveSave();update();renderArchive();}),makeButton('削除',()=>{if(confirm('この調理記録を削除しますか？')){archiveRecords=archiveRecords.filter(x=>x.id!==h.id);archiveSave();renderArchive();}}));detail.append(line);}card.append(detail);group.append(card);}list.append(group);}
+ for(const [key,recipes] of [...groups].sort((a,b)=>cmp([...a[1].values()].flat(),[...b[1].values()].flat()))){const all=[...recipes.values()].flat().sort((a,b)=>Date.parse(b.date)-Date.parse(a.date));if(q&&!key.includes(q)&&![...recipes.keys()].some(k=>k.includes(q)))continue;const group=archiveEl('details',undefined,'archive-group');group.open=archiveExpanded.has(key)||!!q;group.ontoggle=()=>{if(group.open)archiveExpanded.add(key);else archiveExpanded.delete(key);};const head=archiveEl('summary');head.append(archivePhoto(all.find(r=>r.photo)||all[0]),archiveEl('span',all[0].task.name,'archive-dish-name'));group.append(head);
+ for(const [rk,rs] of [...recipes].sort((a,b)=>cmp(a[1],b[1]))){if(q&&!key.includes(q)&&!rk.includes(q))continue;rs.sort((a,b)=>Date.parse(b.date)-Date.parse(a.date));const r=rs[0],card=archiveEl('div',undefined,'archive-recipe'),row=archiveEl('div',undefined,'archive-row'),info=archiveEl('div');info.append(archiveEl('strong',r.recipe),archiveEl('small',`${avg(rs)?'★ '+avg(rs).toFixed(1):'評価なし'}`),archiveEl('small','最終：'+toDateKey(new Date(r.date))));const actions=archiveEl('div',undefined,'archive-actions');actions.append(archiveEl('span',rs.length+'回','archive-count'),makeButton('もう一度作る',()=>archiveReuse(r)));row.append(archivePhoto(rs.find(x=>x.photo)||r),info,actions);card.append(row);const detail=archiveEl('details');detail.append(archiveEl('summary','材料・工程・調理履歴'));for(const m of r.task.materials||[]){const p=materialParts(m);detail.append(archiveEl('p',m.name+' '+[p.count==null?'':p.count+'個',p.grams==null?'':p.grams+'g',p.legacy].filter(Boolean).join(' ／ ')));}function steps(t,depth){for(const c of t.children){detail.append(archiveEl('p','　'.repeat(depth)+c.name+' '+(durationOf(c)||'')+(durationOf(c)?'分':'')+(c.memo?' ／ '+c.memo:'')));steps(c,depth+1);}}steps(r.task,0);if(r.task.memo)detail.append(archiveEl('p',r.task.memo));for(const h of rs){const line=archiveEl('div',undefined,'archive-history');line.append(archiveEl('strong',toDateKey(new Date(h.date))+'　'+(h.rating?'★'.repeat(h.rating):'評価なし')),archiveEl('p',h.memo||'感想なし'));if(h.photo)line.append(archivePhoto(h));line.append(makeButton('編集',()=>archiveRecordDialog(h.task,h)),makeButton('ホームに戻す',()=>{if(!confirm('この記録をホームに戻しますか？'))return;const t=archiveClone(h.task);setDone(t,false);t.expanded=false;t.recipeName=h.recipe;projects.push(t);archiveRecords=archiveRecords.filter(x=>x.id!==h.id);archiveSave();update();renderArchive();}),makeButton('削除',()=>{if(confirm('この調理記録を削除しますか？')){archiveRecords=archiveRecords.filter(x=>x.id!==h.id);archiveSave();renderArchive();}}));detail.append(line);}card.append(detail);group.append(card);}list.append(group);}
  if(!list.children.length)list.append(archiveEl('p','保存された料理がありません。','empty-schedule'));
 }
-field('archive-search').oninput=renderArchive;field('archive-sort').onchange=renderArchive;field('archive-btn').onclick=()=>{showPage('archive');renderArchive();};
+field('archive-search').oninput=renderArchive;field('archive-sort').onchange=renderArchive;field('archive-btn').onclick=()=>{archiveExpanded.clear();showPage('archive');renderArchive();};
 const archivePreviousUpdate=update;update=function(){archivePreviousUpdate();const completed=projects.find(t=>getTasks(t).every(x=>x.done));if(completed&&!document.querySelector('.archive-dialog[open]'))archiveRecordDialog(completed);};
