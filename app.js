@@ -330,18 +330,6 @@ function renderTask(task, level, parent, parentPath = "") {
     const row = document.createElement("div");
     row.className = "task-row";
 
-    // 展開・折りたたみ
-    if (level < 2) {
-        row.appendChild(makeButton(
-            task.expanded ? "▼" : "▶",
-            () => {
-                task.expanded = !task.expanded;
-                update();
-            },
-            "toggle-btn"
-        ));
-    }
-
     // 完了チェック
     const counts = getCounts([task]);
     const checkbox = document.createElement("input");
@@ -357,7 +345,11 @@ function renderTask(task, level, parent, parentPath = "") {
         update();
     };
 
-    row.appendChild(checkbox);
+    const checkHit = document.createElement("label");
+    checkHit.className = "task-check-hit";
+    checkbox.setAttribute("aria-label", task.name + " 完了");
+    checkHit.appendChild(checkbox);
+    row.appendChild(checkHit);
 
     // 項目名
     const title = document.createElement("span");
@@ -369,7 +361,7 @@ function renderTask(task, level, parent, parentPath = "") {
         title.classList.add("task-done");
     }
 
-    if (level < 2) {
+    {
         title.onclick = () => {
             task.expanded = !task.expanded;
             update();
@@ -405,16 +397,21 @@ function renderTask(task, level, parent, parentPath = "") {
     menu.className = "task-menu";
     menu.hidden = true;
 
-    row.appendChild(makeButton("⋮", () => {
+    const editButton = makeButton("⋮", () => {
         const wasHidden = menu.hidden;
 
         document.querySelectorAll(".task-menu")
             .forEach(m => m.hidden = true);
 
         menu.hidden = !wasHidden;
-    }, "menu-btn"));
-
+    }, "menu-btn");
+    editButton.setAttribute("aria-label", "編集メニュー");
+    const expandButton = makeButton(task.expanded ? "⌃" : "⌄", () => { task.expanded = !task.expanded; update(); }, "toggle-btn");
+    expandButton.setAttribute("aria-expanded", String(!!task.expanded));
+    expandButton.setAttribute("aria-label", task.expanded ? "収納" : "展開");
+    row.appendChild(expandButton);
     card.appendChild(row);
+    if (task.expanded) { const actions = document.createElement("div"); actions.className = "task-detail-actions"; actions.appendChild(editButton); card.appendChild(actions); }
     if (level === 0 && task.expanded && scheduleOverlaps(projects).some(x => x.a.root === task || x.b.root === task)) {
         const note = document.createElement("small"); note.className = "overlap-card-note"; note.textContent = "◷ 作業時間の重なりがあります"; card.append(note);
     }
@@ -467,7 +464,7 @@ function renderTask(task, level, parent, parentPath = "") {
         card.appendChild(makeButton(`材料を編集（${(task.materials || []).length}件）`, () => openMaterials(task), "material-edit"));
     }
     // メモ
-    if (task.memo && (level !== 0 || task.expanded)) {
+    if (task.memo && task.expanded) {
         const memo = document.createElement("div");
 
         memo.className = "task-memo";
@@ -1846,5 +1843,5 @@ const archivePreviousUpdate=update;update=function(){archivePreviousUpdate();con
 // Recipe import: public Recipe JSON-LD, or pasted recipe text. No external paid API.
 function recipeAmount(s){s=String(s).normalize('NFKC').trim();const m=s.match(/^(大さじ|小さじ)?\s*(\d+(?:\.\d+)?(?:\/\d+)?)\s*(.*)$/);if(!m)return {n:null,u:'',raw:s};const a=m[2].split('/').map(Number);return {n:a.length===2?a[0]/a[1]:a[0],u:(m[1]||'')+m[3],raw:s};}
 function recipeFromHTML(html){const doc=new DOMParser().parseFromString(html,'text/html');let found;function walk(x){if(!x||typeof x!=='object'||found)return;if([x['@type']].flat().includes('Recipe')){found=x;return;}Object.values(x).forEach(walk);}for(const s of doc.querySelectorAll('script[type="application/ld+json"]'))try{walk(JSON.parse(s.textContent));}catch{}if(!found)throw Error('公開レシピデータが見つかりません');const clean=x=>new DOMParser().parseFromString(String(x||''),'text/html').body.textContent;function steps(x){return typeof x==='string'?[clean(x)]:Array.isArray(x)?x.flatMap(steps):x?.itemListElement?steps(x.itemListElement):x?.text?[clean(x.text)]:[];}const mins=String(found.totalTime||'').match(/PT(?:(\d+)H)?(?:(\d+)M)?/);return {name:clean(found.name),people:parseInt(String(found.recipeYield).match(/\d+/g)?.at(-1))||1,minutes:mins?Number(mins[1]||0)*60+Number(mins[2]||0):0,ingredients:(found.recipeIngredient||[]).map(clean),steps:steps(found.recipeInstructions)};}
-function openRecipeImport(){const d=archiveEl('dialog',undefined,'shopping-dialog recipe-import-dialog');document.body.append(d);const el=(tag,txt)=>archiveEl(tag,txt);const input=(type,value='')=>{const x=el('input');x.type=type;x.value=value;return x;};const url=input('url');url.placeholder='https://delishkitchen.tv/recipes/...';const status=el('p','URL取得に失敗した場合は、材料・工程を貼り付けてください。');const name=input('text'),people=input('number',''),minutes=input('number',''),date=input('date',toDateKey(new Date())),time=input('time','17:00');const ingredients=el('textarea');ingredients.placeholder='';ingredients.setAttribute('aria-label','材料');ingredients.spellcheck=false;const steps=el('textarea');steps.placeholder='';steps.setAttribute('aria-label','工程');steps.spellcheck=false;const mode=el('select');for(const [v,t] of [['weight','食材の分量'],['people','人数']]){const o=el('option',t);o.value=v;mode.append(o);}const base=el('select'),target=input('number',''),rows=el('div'),ratioLabel=el('p');let data=[],edits=[];function parse(){const previous=base.value;data=ingredients.value.split('\n').map(s=>s.trim()).filter(Boolean).map(s=>{const m=s.match(/^(.+?)[\t：: ]+(.+)$/)||s.match(/^(.+?)(大さじ.*|小さじ.*|\d+(?:\.\d+)?(?:g|個|本|cc|ml)|少々|適量)$/i);return {name:m?m[1]:s,...recipeAmount(m?m[2]:'')};});base.replaceChildren();data.forEach((m,i)=>{if(m.n>0){const o=el('option',m.name+' '+m.raw);o.value=i;base.append(o);}});if([...base.options].some(o=>o.value===previous))base.value=previous;if(!target.value&&data[Number(base.value)]?.n)target.value=data[Number(base.value)].n;draw();}function draw(){const b=mode.value==='people'?Number(people.value):data[Number(base.value)]?.n;const r=Number(target.value)/b;const valid=Number.isFinite(r)&&r>0;ratioLabel.textContent=valid?'変換倍率：'+r.toFixed(2)+'倍':'基準と変更後の分量を入力してください';rows.replaceChildren();edits=data.map(m=>{const row=el('div');row.className='recipe-amount-row';const v=input('text',m.n!==null&&valid?(m.u.startsWith('大さじ')||m.u.startsWith('小さじ')?m.u+Number((m.n*r).toFixed(2)):Number((m.n*r).toFixed(2))+m.u):m.raw);row.append(el('span',m.name),el('small',m.raw),v);rows.append(row);return v;});}function fill(r){name.value=r.name;people.value=r.people;minutes.value=r.minutes||'';ingredients.value=r.ingredients.join('\n');steps.value=r.steps.join('\n');target.value='';parse();}const load=makeButton('URLから読み取る',async()=>{try{const u=new URL(url.value);if(u.protocol!=='https:')throw Error('HTTPSのURLを入力してください');load.disabled=true;status.textContent='読み取り中…';const res=await fetch(u.href,{signal:AbortSignal.timeout(12000)});if(!res.ok)throw Error('取得できません');fill(recipeFromHTML(await res.text()));status.textContent='取得成功。内容を確認してください。';}catch(e){status.textContent='URL直接取得不可（サイトのCORS制限等）。文章貼り付け、またはテストデータをお試しください。';}finally{load.disabled=false;}});const sample=makeButton('スペアリブのテストデータ',()=>{url.value='https://delishkitchen.tv/recipes/212224715316528348';fill({name:'スペアリブの柔らか甘辛煮',people:4,minutes:40,ingredients:['豚スペアリブ 600g','塩こしょう 少々','サラダ油 小さじ1','酒 大さじ3','みりん 大さじ3','砂糖 大さじ1','しょうゆ 大さじ3','おろしにんにく 小さじ1','おろししょうが 小さじ1','水 200cc'],steps:['肉の下準備','肉を焼く','圧力調理','仕上げ']});status.textContent='固定テストデータ（URLからの取得ではありません）。元ページで内容を確認してください。';});ingredients.addEventListener('input',parse);ingredients.addEventListener('compositionend',parse); mode.onchange=()=>{target.value=mode.value==='people'?people.value:(data[Number(base.value)]?.n||'');base.hidden=mode.value==='people';draw();};base.onchange=()=>{target.value=data[Number(base.value)]?.n||'';draw();};target.oninput=people.oninput=draw;const save=makeButton('確認してタスクに登録',()=>{if(!name.value.trim()||!data.length||!date.value||!time.value){alert('料理名・材料・完成日時を確認してください');return;}const t=createTask(name.value.trim());t.recipeName=t.name;t.sourceUrl=url.value;t.recipeOriginal=data.map(m=>({name:m.name,amount:m.raw}));t.materials=data.map((m,i)=>{const a=recipeAmount(edits[i].value);return {name:m.name,count:a.u==='個'?a.n:null,grams:a.u.toLowerCase()==='g'?a.n:null,legacy:['個','g'].includes(a.u.toLowerCase())?'':edits[i].value,bought:false};});t.memo=url.value;t.endDate=date.value;t.endTime=time.value;const ss=steps.value.split('\n').map(x=>x.trim()).filter(Boolean);const total=Number(minutes.value);ss.forEach((s,i)=>{const group=createTask('工程 '+(i+1));const child=createTask(s);if(Number.isInteger(total)&&total>=ss.length)child.durationMinutes=Math.floor(total/ss.length)+(i<total%ss.length?1:0);group.children.push(child);t.children.push(group);});if(ss.length&&durationOf(t)){t.scheduleMode='auto';recalculateReverse(t);}rememberMaterials(t.materials.map(m=>m.name));projects.push(t);update();d.close();showPage('home');});d.append(el('h2','レシピ取り込み'),url,load,sample,status,el('label','料理名'),name,el('label','基準人数'),people,el('label','全体時間（分・工程へ均等配分する仮時間）'),minutes,el('label','材料（1行に材料名と分量）'),el('small','入力例：豚肉 600g ／ 酒 大さじ3（別々の行）'),ingredients,el('label','工程（1行ずつ）'),el('small','入力例：肉を切る'),steps,el('h3','分量変更'),mode,base,el('label','変更後の分量（基準と同じ単位）'),target,ratioLabel,rows,el('label','完成予定日'),date,time,save,makeButton('キャンセル',()=>d.close()));d.addEventListener('close',()=>d.remove());d.showModal();}
+function openRecipeImport(){const d=archiveEl('dialog',undefined,'shopping-dialog recipe-import-dialog');document.body.append(d);const el=(tag,txt)=>archiveEl(tag,txt);const input=(type,value='')=>{const x=el('input');x.type=type;x.value=value;return x;};const url=input('url');url.placeholder='https://delishkitchen.tv/recipes/...';const status=el('p','URL取得に失敗した場合は、材料・工程を貼り付けてください。');const name=input('text'),people=input('number',''),minutes=input('number',''),date=input('date',toDateKey(new Date())),time=input('time','17:00');const ingredients=el('textarea');ingredients.placeholder='';ingredients.setAttribute('aria-label','材料');ingredients.spellcheck=false;const steps=el('textarea');steps.placeholder='';steps.setAttribute('aria-label','工程');steps.spellcheck=false;const mode=el('select');for(const [v,t] of [['weight','食材の分量'],['people','人数']]){const o=el('option',t);o.value=v;mode.append(o);}const base=el('select'),target=input('number',''),rows=el('div'),ratioLabel=el('p');let data=[],edits=[];function parse(){const previous=base.value;data=ingredients.value.split('\n').map(s=>s.trim()).filter(Boolean).map(s=>{const m=s.match(/^(.+?)[\t：: ]+(.+)$/)||s.match(/^(.+?)(大さじ.*|小さじ.*|\d+(?:\.\d+)?(?:g|個|本|cc|ml)|少々|適量)$/i);return {name:m?m[1]:s,...recipeAmount(m?m[2]:'')};});base.replaceChildren();data.forEach((m,i)=>{if(m.n>0){const o=el('option',m.name+' '+m.raw);o.value=i;base.append(o);}});if([...base.options].some(o=>o.value===previous))base.value=previous;if(!target.value&&data[Number(base.value)]?.n)target.value=data[Number(base.value)].n;draw();}function draw(){const b=mode.value==='people'?Number(people.value):data[Number(base.value)]?.n;const r=Number(target.value)/b;const valid=Number.isFinite(r)&&r>0;ratioLabel.textContent=valid?'変換倍率：'+r.toFixed(2)+'倍':'基準と変更後の分量を入力してください';rows.replaceChildren();edits=data.map(m=>{const row=el('div');row.className='recipe-amount-row';const v=input('text',m.n!==null&&valid?(m.u.startsWith('大さじ')||m.u.startsWith('小さじ')?m.u+Number((m.n*r).toFixed(2)):Number((m.n*r).toFixed(2))+m.u):m.raw);row.append(el('span',m.name),el('small',m.raw),v);rows.append(row);return v;});}function fill(r){name.value=r.name;people.value=r.people;minutes.value=r.minutes||'';ingredients.value=r.ingredients.join('\n');steps.value=r.steps.join('\n');target.value='';parse();}const load=makeButton('URLから読み取る',async()=>{try{const u=new URL(url.value);if(u.protocol!=='https:')throw Error('HTTPSのURLを入力してください');load.disabled=true;status.textContent='読み取り中…';let recipe;try{const res=await fetch(u.href,{signal:AbortSignal.timeout(6000)});if(!res.ok)throw Error('取得できません');recipe=recipeFromHTML(await res.text());}catch{const endpoint='https://cook-to-do-recipe.tran0427-k.workers.dev/recipe?url='+encodeURIComponent(u.href);const res=await fetch(endpoint,{signal:AbortSignal.timeout(18000)});if(!res.ok)throw Error('Worker未設定または取得不可');recipe=recipeFromHTML(await res.text());}fill(recipe);status.textContent='取得成功。内容を確認してください。';}catch(e){status.textContent='URL取得不可。レシピ専用Workerの公開状態・サイトの公開範囲を確認してください。手入力も可能です。';}finally{load.disabled=false;}});const sample=makeButton('スペアリブのテストデータ',()=>{url.value='https://delishkitchen.tv/recipes/212224715316528348';fill({name:'スペアリブの柔らか甘辛煮',people:4,minutes:40,ingredients:['豚スペアリブ 600g','塩こしょう 少々','サラダ油 小さじ1','酒 大さじ3','みりん 大さじ3','砂糖 大さじ1','しょうゆ 大さじ3','おろしにんにく 小さじ1','おろししょうが 小さじ1','水 200cc'],steps:['肉の下準備','肉を焼く','圧力調理','仕上げ']});status.textContent='固定テストデータ（URLからの取得ではありません）。元ページで内容を確認してください。';});ingredients.addEventListener('input',parse);ingredients.addEventListener('compositionend',parse); mode.onchange=()=>{target.value=mode.value==='people'?people.value:(data[Number(base.value)]?.n||'');base.hidden=mode.value==='people';draw();};base.onchange=()=>{target.value=data[Number(base.value)]?.n||'';draw();};target.oninput=people.oninput=draw;const save=makeButton('確認してタスクに登録',()=>{if(!name.value.trim()||!data.length||!date.value||!time.value){alert('料理名・材料・完成日時を確認してください');return;}const t=createTask(name.value.trim());t.recipeName=t.name;t.sourceUrl=url.value;t.recipeOriginal=data.map(m=>({name:m.name,amount:m.raw}));t.materials=data.map((m,i)=>{const a=recipeAmount(edits[i].value);return {name:m.name,count:a.u==='個'?a.n:null,grams:a.u.toLowerCase()==='g'?a.n:null,legacy:['個','g'].includes(a.u.toLowerCase())?'':edits[i].value,bought:false};});t.memo=url.value;t.endDate=date.value;t.endTime=time.value;const ss=steps.value.split('\n').map(x=>x.trim()).filter(Boolean);const total=Number(minutes.value);ss.forEach((s,i)=>{const group=createTask('工程 '+(i+1));const child=createTask(s);if(Number.isInteger(total)&&total>=ss.length)child.durationMinutes=Math.floor(total/ss.length)+(i<total%ss.length?1:0);group.children.push(child);t.children.push(group);});if(ss.length&&durationOf(t)){t.scheduleMode='auto';recalculateReverse(t);}rememberMaterials(t.materials.map(m=>m.name));projects.push(t);update();d.close();showPage('home');});d.append(el('h2','レシピ取り込み'),url,load,sample,status,el('label','料理名'),name,el('label','基準人数'),people,el('label','全体時間（分・工程へ均等配分する仮時間）'),minutes,el('label','材料（1行に材料名と分量）'),el('small','入力例：豚肉 600g ／ 酒 大さじ3（別々の行）'),ingredients,el('label','工程（1行ずつ）'),el('small','入力例：肉を切る'),steps,el('h3','分量変更'),mode,base,el('label','変更後の分量（基準と同じ単位）'),target,ratioLabel,rows,el('label','完成予定日'),date,time,save,makeButton('キャンセル',()=>d.close()));d.addEventListener('close',()=>d.remove());d.showModal();}
 field('recipe-import').onclick=openRecipeImport;
