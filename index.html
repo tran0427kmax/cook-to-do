@@ -10,8 +10,8 @@
 <link rel="apple-touch-icon" href="icon-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Klee+One:wght@400;600&amp;display=swap">
-    <link rel="stylesheet" href="style.css?v=2.0.6">
-    <script src="app.js?v=2.0.6" defer></script>
+    <link rel="stylesheet" href="style.css?v=2.0.7">
+    <script src="app.js?v=2.0.7" defer></script>
 </head>
 <body>
 
@@ -86,7 +86,7 @@
 </main>
 
 
-    <main id="archive-page" hidden><h2>書庫</h2><p class="empty-schedule">書庫への保存機能は次の開発工程で追加します。</p></main>
+    <main id="archive-page" hidden><h2>書庫</h2><div id="archive-stats"></div><input id="archive-search" placeholder="料理名・レシピ名から検索"><select id="archive-sort"><option value="date">新しい順</option><option value="rating">評価順</option><option value="count">作成回数順</option></select><div id="archive-list"></div></main>
 <main id="settings-page" hidden><section class="project-card"><h2>設定</h2><p>デザインテーマ</p><div class="theme-options"><button data-theme-choice="dark">DARK</button><button data-theme-choice="light">LIGHT</button><button data-theme-choice="note">NOTE</button></div></section><section class="project-card"><h2>材料入力履歴</h2><button id="material-history-clear" type="button">入力履歴を削除</button></section><section id="alarm-settings" class="project-card"><h2>アラーム・通知</h2></section></main>
 <nav class="bottom-nav">
         <button id="home-btn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 10 9-7 9 7v11h-7v-7h-4v7H3z"/></svg>ホーム</button>
