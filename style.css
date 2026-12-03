@@ -735,3 +735,21 @@ body[data-page=archive],:root[data-theme=dark] body[data-page=archive]{--backgro
 body:is([data-page=home],[data-page=calendar]) header{position:relative;padding-top:20px;padding-bottom:16px} :root[data-theme=light] body:is([data-page=home],[data-page=calendar]) header{background:linear-gradient(90deg,transparent 0,#f1e9dc 32%),url('./cafe-leaves.webp') left top/145px auto no-repeat}
 :root[data-theme=note] body:is([data-page=home],[data-page=calendar]) .brand-title{font-family:'Klee One','Comic Sans MS',cursive}
 @media(max-width:390px){#archive-stats{font-size:10px}.archive-controls{gap:6px}.archive-controls input,.archive-controls select{font-size:11px}.archive-row .archive-photo{width:48px;height:48px}.archive-row button{font-size:10px}.archive-banner{margin-bottom:10px}}
+
+/* 2.0.10: continuous full-viewport cafe canvas, no header banner */
+body:is([data-page=home],[data-page=calendar]) header{background:none!important;max-width:600px;padding:25px 16px 20px;}
+:root[data-theme=light] body:is([data-page=home],[data-page=calendar]){--background:#eee5d8;--card:#fffcf4;--text:#403329;--subtext:#716154;--accent:#a06032;--line:#d6c5af;--nav:#f5ede1;--nested:#f1e6d6;--track:#d8cabb;background:linear-gradient(110deg,transparent 0%,#f5ecdf80 55%,#f5ecdf20 100%),url('./cafe-leaves.webp') left top/clamp(190px,33vw,420px) auto no-repeat,url('./archive-paper.webp') center/900px auto repeat;background-attachment:fixed;}
+:root[data-theme=dark] body:is([data-page=home],[data-page=calendar]){--background:#211b15;--card:#30271f;--text:#f4e9d7;--subtext:#c9b8a3;--accent:#e1ad73;--line:#5a4735;--nav:#282017;--nested:#3a3025;background:radial-gradient(ellipse at 0 0,#71502b55,transparent 55%),linear-gradient(135deg,#33271b,#181512 70%);background-attachment:fixed;}
+body:is([data-page=home],[data-page=calendar]) .brand-title{font-size:clamp(26px,7vw,39px);letter-spacing:-.5px;line-height:1.05}
+body:is([data-page=home],[data-page=calendar]) .brand-sub{letter-spacing:2.5px;margin-top:6px}
+body:is([data-page=home],[data-page=calendar]) :is(.next-task,.shopping-entry,.level-0,.calendar-card){border-radius:13px;box-shadow:0 4px 14px #35231214;}
+body:is([data-page=home],[data-page=calendar]) .next-task{padding:13px 15px;border-left:3px solid var(--accent);margin-bottom:10px;}
+body:is([data-page=home],[data-page=calendar]) .home-tools .shopping-entry{padding:10px 12px;}
+body:is([data-page=home],[data-page=calendar]) .level-0{padding:12px 14px;}
+body:is([data-page=home],[data-page=calendar]) #add-project{background:var(--accent);color:#fff8ee;border-radius:10px;padding:10px 13px;}
+:root[data-theme=dark] body[data-page=home] #add-project{color:#302217;}
+:root[data-theme=note] body:is([data-page=home],[data-page=calendar]) :is(.next-task,.shopping-entry,.level-0,.calendar-card){border-radius:5px 11px 7px 13px;box-shadow:2px 3px 0 #b7a48b55;}
+:root[data-theme=note] body[data-page=home] #add-project{background:#f4d787;color:#65472e;}
+/* Blend the archive artwork into the same paper rather than a hard-edged strip. */
+.archive-banner{background-size:100% auto;mask-image:linear-gradient(to bottom,#000 0%,#000 78%,transparent 100%);margin-bottom:3px;}
+@media(max-width:420px){body:is([data-page=home],[data-page=calendar]) header{padding-top:20px;padding-bottom:16px}.brand .brand-pot,.brand .brand-whisk{width:36px;height:36px}.home-tools{gap:7px}}
