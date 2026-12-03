@@ -318,6 +318,7 @@ function renderTask(task, level, parent, parentPath = "") {
     const card = document.createElement("div");
 
     card.className = "task-card level-" + level;
+    card.dataset.taskPath = JSON.stringify(taskIndexPath(task));
 
     const path = parentPath
         ? parentPath + " ＞ " + task.name
@@ -1660,6 +1661,7 @@ function rememberMaterials(names){
 function materialSearch(v){return materialKey(v).replace(/[ァ-ヶ]/g,c=>String.fromCharCode(c.charCodeAt(0)-96)).replace(/玉ねぎ|玉葱/g,'たまねぎ');}
 function refreshShoppingSummary() {
     const groups=shoppingGroups();
+    refreshNextTask();
     field('shopping-summary').textContent=`${groups.length}種類 ／ ${groups.filter(g=>g.items.every(x=>x.m.bought)).length}種類 購入済み`;
 }
 function openMaterials(task){
@@ -1711,3 +1713,58 @@ field('shopping-close').onclick=()=>field('shopping-dialog').close();
 
 if(!localStorage.getItem('cookMaterialHistoryInitialized')){rememberMaterials(projects.flatMap(t=>(t.materials||[]).map(m=>m.name)).filter(Boolean));localStorage.setItem('cookMaterialHistoryInitialized','1');}
 field('material-history-clear').onclick=()=>{if(confirm('材料名の入力履歴を削除しますか？')){localStorage.removeItem('cookMaterialHistory');alert('入力履歴を削除しました。');}};
+
+// STEP 24: next actionable scheduled task.
+function taskIndexPath(target) {
+    function walk(list, prefix) {
+        for(let i=0;i<list.length;i++) {
+            const path=[...prefix,i];
+            if(list[i]===target)return path;
+            const found=walk(list[i].children,path);if(found)return found;
+        }
+        return null;
+    }
+    return walk(projects,[]);
+}
+function nextTaskCandidates(list) {
+    const candidates=[];
+    function walk(task,root,parents){
+        if(getTasks(task).every(t=>t.done))return;
+        if(task.children.length){
+            task.children.forEach(c=>walk(c,root,[...parents,task]));
+            return;
+        }
+        const at=task.startDate&&task.startTime?+new Date(task.startDate+'T'+task.startTime):NaN;
+        if(Number.isFinite(at))candidates.push({at,task,root,parents,kind:'work'});
+    }
+    for(const root of list){
+        if(getTasks(root).every(t=>t.done))continue;
+        const plan=root.scheduleMode==='auto'?reversePlan(root):null;
+        if(plan&&(root.materials||[]).some(m=>!m.bought))candidates.push({at:+plan.shopping,deadline:plan.deadline,root,task:root,parents:[],kind:'shopping'});
+        walk(root,root,[]);
+    }
+    return candidates.sort((a,b)=>a.at-b.at);
+}
+function refreshNextTask(){
+    const button=field('next-task');if(!button)return;
+    const next=nextTaskCandidates(projects)[0];
+    button.disabled=!next;
+    button.classList.toggle('next-overdue',!!next&&next.at<Date.now());
+    field('next-time').textContent=next?formatDate(toDateKey(new Date(next.at)))+' '+clockKey(new Date(next.at)):'';
+    field('next-name').textContent=next?(next.kind==='shopping'?next.root.name+'の買い出し':[...next.parents,next.task].map(t=>t.name).join(' ＞ ')):'予定された未完了作業はありません';
+    const warning=next&&next.at<Date.now()?'⚠ 開始予定時刻を過ぎています。 ':'';
+    field('next-detail').textContent=next?warning+(next.kind==='shopping'?formatDate(toDateKey(next.deadline))+' '+clockKey(next.deadline)+'までに材料をそろえてください。':'押すと該当する作業を表示します。'):'日時を設定するとここに表示されます。';
+    button.onclick=next?()=>{
+        if(next.kind==='shopping'){field('shopping-open').click();return;}
+        next.parents.forEach(t=>t.expanded=true);
+        next.root.expanded=true;
+        if(next.task.children.length)next.task.expanded=true;
+        showPage('home');
+        const path=JSON.stringify(taskIndexPath(next.task));
+        const card=[...document.querySelectorAll('#project-list .task-card')].find(el=>el.dataset.taskPath===path);
+        if(card){card.scrollIntoView({block:'center',behavior:'smooth'});card.classList.add('next-highlight');setTimeout(()=>card.classList.remove('next-highlight'),1800);}
+    }:null;
+}
+refreshNextTask();
+setInterval(refreshNextTask,30000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)refreshNextTask();});
