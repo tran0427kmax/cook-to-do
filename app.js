@@ -32,7 +32,7 @@ function createTask(name) {
         alarmBefore: 0,
         memo: "",
         scheduleMode: "manual", durationMinutes: null, shoppingMinutes: 60, bufferMinutes: 15,
-        children: []
+        materials: [], children: []
     };
 }
 
@@ -456,6 +456,9 @@ function renderTask(task, level, parent, parentPath = "") {
         notice.textContent = plan ? `材料準備期限：${formatDate(toDateKey(plan.deadline))} ${clockKey(plan.deadline)} ／ 買い出し開始 ${formatDate(toDateKey(plan.shopping))} ${clockKey(plan.shopping)}` : "逆算するには各工程の所要時間を登録してください。";
         card.appendChild(notice);
     }
+    if (level === 0 && task.expanded) {
+        card.appendChild(makeButton(`材料を編集（${(task.materials || []).length}件）`, () => openMaterials(task), "material-edit"));
+    }
     // メモ
     if (task.memo && (level !== 0 || task.expanded)) {
         const memo = document.createElement("div");
@@ -573,6 +576,7 @@ function render() {
         );
     });
 
+    refreshShoppingSummary();
     const progress = getProgress(projects);
     const counts = getCounts(projects);
 
@@ -1621,3 +1625,58 @@ function configureReverseForm(level,root,data){
     field("start-date").disabled=field("start-time").disabled=!!(autoRoot||autoChild);
 }
 field("schedule-mode").onchange=()=>configureReverseForm(0,editingTask,editingTask||createTask(""));
+
+// STEP 23: recipe materials and consolidated shopping list.
+function shoppingGroups() {
+    const groups = new Map();
+    for (const task of projects) {
+        if (getCounts([task]).done === getCounts([task]).total) continue;
+        for (const m of task.materials || []) {
+            const key = JSON.stringify([m.name.normalize('NFKC').trim().toLowerCase(), m.unit.normalize('NFKC').trim().toLowerCase()]);
+            if (!groups.has(key)) groups.set(key, {name:m.name,unit:m.unit,items:[],quantity:0});
+            const g=groups.get(key); g.items.push({m,task}); g.quantity+=m.quantity;
+        }
+    }
+    return [...groups.values()];
+}
+function refreshShoppingSummary() {
+    const groups=shoppingGroups();
+    field('shopping-summary').textContent=`${groups.length}種類 ／ ${groups.filter(g=>g.items.every(x=>x.m.bought)).length}種類 購入済み`;
+}
+function openMaterials(task) {
+    const dialog=field('materials-dialog'), rows=field('materials-rows');
+    rows.replaceChildren(); field('materials-title').textContent=task.name+' の材料';
+    function add(m={name:'',quantity:1,unit:'g',bought:false}) {
+        const row=document.createElement('div'); row.className='material-row';
+        const name=document.createElement('input'); name.required=true; name.placeholder='材料名'; name.value=m.name; name.setAttribute('aria-label','材料名');
+        const qty=document.createElement('input'); qty.type='number'; qty.min='0.000001'; qty.step='any'; qty.required=true; qty.value=m.quantity; qty.setAttribute('aria-label','数量');
+        const unit=document.createElement('input'); unit.required=true; unit.placeholder='単位'; unit.value=m.unit; unit.setAttribute('aria-label','単位');
+        row.append(name,qty,unit,makeButton('削除',()=>row.remove(),'material-remove'));
+        row.readMaterial=()=>({name:name.value.trim(),quantity:Number(qty.value),unit:unit.value.trim(),bought:!!m.bought&&name.value.trim()===m.name&&Number(qty.value)===m.quantity&&unit.value.trim()===m.unit});
+        rows.append(row);
+    }
+    (task.materials||[]).forEach(add); if(!rows.children.length)add();
+    field('material-add').onclick=()=>add();
+    field('material-cancel').onclick=()=>dialog.close();
+    field('materials-form').onsubmit=e=>{e.preventDefault(); const data=[...rows.children].map(r=>r.readMaterial()); if(data.some(m=>!m.name||!m.unit||!Number.isFinite(m.quantity)||m.quantity<=0)){alert('材料名・数量・単位を確認してください。');return;} task.materials=data;dialog.close();update();};
+    dialog.showModal();
+}
+function renderShopping() {
+    const groups=shoppingGroups(), rows=field('shopping-rows'); rows.replaceChildren();
+    const done=groups.filter(g=>g.items.every(x=>x.m.bought)).length;
+    field('shopping-count').textContent=`買い出し進捗 ${done} / ${groups.length} 種類`;
+    field('shopping-progress').value=groups.length?100*done/groups.length:0;
+    const deadlines=groups.flatMap(g=>g.items.filter(x=>!x.m.bought).map(x=>x.task)).map(t=>t.scheduleMode==='auto'?reversePlan(t)?.deadline:null).filter(Boolean).sort((a,b)=>a-b);
+    field('shopping-deadline').textContent=deadlines.length?`材料準備期限：${formatDate(toDateKey(deadlines[0]))} ${clockKey(deadlines[0])}（最も早い未購入材料の期限）`:'材料準備期限：設定なし／購入完了';
+    if(!groups.length)rows.textContent='料理のカードを展開して材料を登録してください。';
+    for(const g of groups){
+        const label=document.createElement('label');label.className='shopping-row';
+        const check=document.createElement('input');check.type='checkbox';check.checked=g.items.every(x=>x.m.bought);check.indeterminate=!check.checked&&g.items.some(x=>x.m.bought);
+        const info=document.createElement('span');info.textContent=g.name+'　'+Number(g.quantity.toPrecision(12)).toLocaleString('ja-JP')+' '+g.unit;
+        const detail=document.createElement('small');detail.textContent=[...new Set(g.items.map(x=>x.task.name))].join('・');info.append(detail);
+        check.onchange=()=>{g.items.forEach(x=>x.m.bought=check.checked);saveData();refreshShoppingSummary();renderShopping();};
+        label.append(check,info);rows.append(label);
+    }
+}
+field('shopping-open').onclick=()=>{renderShopping();field('shopping-dialog').showModal();};
+field('shopping-close').onclick=()=>field('shopping-dialog').close();

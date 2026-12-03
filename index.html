@@ -10,8 +10,8 @@
 <link rel="apple-touch-icon" href="icon-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Klee+One:wght@400;600&amp;display=swap">
-    <link rel="stylesheet" href="style.css?v=2.0.2">
-    <script src="app.js?v=2.0.2" defer></script>
+    <link rel="stylesheet" href="style.css?v=2.0.3">
+    <script src="app.js?v=2.0.3" defer></script>
 </head>
 <body>
 
@@ -26,6 +26,7 @@
             <progress id="progress-bar" value="0" max="100"></progress>
         </section>
 
+        <button id="shopping-open" class="shopping-entry" type="button"><span>🛒 買い出しリスト</span><small id="shopping-summary"></small></button>
         <section class="projects">
             <div class="section-header">
                 <h2>タスク一覧</h2>
@@ -91,6 +92,8 @@
         <button id="archive-btn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5C8 2 4 3 2 4v16c4-2 7-1 10 1 3-2 6-3 10-1V4c-2-1-6-2-10 1v16"/></svg>書庫</button><button id="settings-btn"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3M5 5l2 2m10 10 2 2M5 19l2-2M17 7l2-2"/></svg>設定</button>
     </nav>
 
+<dialog id="materials-dialog" class="shopping-dialog"><h2 id="materials-title">材料登録</h2><form id="materials-form"><div id="materials-rows"></div><button type="button" id="material-add">＋ 材料を追加</button><div class="dialog-actions"><button type="button" id="material-cancel">キャンセル</button><button type="submit">保存</button></div></form></dialog>
+<dialog id="shopping-dialog" class="shopping-dialog"><h2>買い出しリスト</h2><p id="shopping-deadline"></p><p id="shopping-count"></p><progress id="shopping-progress" max="100" value="0"></progress><div id="shopping-rows"></div><button type="button" id="shopping-close">閉じる</button></dialog>
 <!-- タスク設定画面 -->
 <dialog id="task-dialog">
     <form id="task-form">
