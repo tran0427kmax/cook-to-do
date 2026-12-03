@@ -31,6 +31,7 @@ function createTask(name) {
         endAlarm: false,
         alarmBefore: 0,
         memo: "",
+        scheduleMode: "manual", durationMinutes: null, shoppingMinutes: 60, bufferMinutes: 15,
         children: []
     };
 }
@@ -146,6 +147,13 @@ function openTaskDialog(
 
     field("alarm-setting").hidden = level === 0;
 
+    const root = level === 0 ? data : projects.find(p => containsTask(p, parent || task));
+    field("reverse-root").hidden = level !== 0;
+    field("schedule-mode").value = data.scheduleMode || "manual";
+    field("shopping-minutes").value = data.shoppingMinutes ?? 60;
+    field("buffer-minutes").value = data.bufferMinutes ?? 15;
+    field("duration-minutes").value = data.durationMinutes ?? existingDuration(data) ?? "";
+    configureReverseForm(level, root, data);
     dialog.showModal();
 }
 
@@ -165,12 +173,17 @@ form.onsubmit = event => {
         return;
     }
 
-    const startDate = field("start-date").value;
-    const endDate = field("end-date").value;
+    const autoRoot = editingLevel === 0 && field("schedule-mode").value === "auto";
+    const autoChild = editingLevel > 0 && !field("reverse-child").hidden;
+    const duration = field("duration-minutes").valueAsNumber;
+    if (autoRoot && (!field("end-date").value || !field("end-time").value)) { alert("完成予定日と時刻を入力してください。"); return; }
+    if (autoChild && !(editingTask?.children.length) && (!Number.isInteger(duration) || duration < 1 || duration > 10080)) { alert("所要時間を1～10080分で入力してください。"); return; }
+    const startDate = autoRoot || autoChild ? "" : field("start-date").value;
+    const endDate = autoChild ? "" : field("end-date").value;
 
-    const startTime = field("start-time").value;
+    const startTime = autoRoot || autoChild ? "" : field("start-time").value;
 
-    const endTime = field("end-time").value;
+    const endTime = autoChild ? "" : field("end-time").value;
 
     const startAlarm = editingLevel > 0
         && field("start-alarm").checked;
@@ -189,12 +202,12 @@ form.onsubmit = event => {
         return;
     }
 
-    if (startAlarm && (!startDate || !startTime)) {
+    if (!autoChild && startAlarm && (!startDate || !startTime)) {
         alert("開始アラームには開始日と時刻が必要です。");
         return;
     }
 
-    if (endAlarm && (!endDate || !endTime)) {
+    if (!autoChild && endAlarm && (!endDate || !endTime)) {
         alert("終了アラームには完了予定日と時刻が必要です。");
         return;
     }
@@ -226,6 +239,8 @@ form.onsubmit = event => {
         memo: field("task-memo").value
     };
 
+    if (editingLevel === 0) Object.assign(data, {scheduleMode: autoRoot ? "auto" : "manual", shoppingMinutes: Number(field("shopping-minutes").value || 0), bufferMinutes: Number(field("buffer-minutes").value || 0)});
+    if (autoChild && Number.isInteger(duration)) data.durationMinutes = duration;
     if (editingTask) {
         Object.assign(editingTask, data);
     } else {
@@ -435,6 +450,12 @@ function renderTask(task, level, parent, parentPath = "") {
         card.appendChild(schedule);
     }
 
+    if (level === 0 && task.scheduleMode === "auto") {
+        const notice = document.createElement("div"); notice.className = "reverse-notice";
+        const plan = reversePlan(task);
+        notice.textContent = plan ? `材料準備期限：${formatDate(toDateKey(plan.deadline))} ${clockKey(plan.deadline)} ／ 買い出し開始 ${formatDate(toDateKey(plan.shopping))} ${clockKey(plan.shopping)}` : "逆算するには各工程の所要時間を登録してください。";
+        card.appendChild(notice);
+    }
     // メモ
     if (task.memo && (level !== 0 || task.expanded)) {
         const memo = document.createElement("div");
@@ -572,6 +593,7 @@ function render() {
 }
 
 function update() {
+    projects.forEach(recalculateReverse);
     saveData();
     render();
 }
@@ -1557,3 +1579,45 @@ async function refreshPushStatus() {
 }
 window.addEventListener("load", refreshPushStatus);
 document.addEventListener("visibilitychange", () => { if (!document.hidden) refreshPushStatus(); });
+
+function containsTask(root, task) { return !!task && (root === task || root.children.some(c => containsTask(c, task))); }
+function existingDuration(t) {
+    if (!t.startDate || !t.startTime || !t.endDate || !t.endTime) return null;
+    const n = (new Date(t.endDate+"T"+t.endTime)-new Date(t.startDate+"T"+t.startTime))/60000;
+    return Number.isInteger(n) && n>0 ? n : null;
+}
+function durationOf(t) {
+    if (t.children.length) { const ds=t.children.map(durationOf); return ds.every(n=>n>0)?ds.reduce((a,b)=>a+b,0):null; }
+    return Number.isInteger(t.durationMinutes)&&t.durationMinutes>0?t.durationMinutes:existingDuration(t);
+}
+function clockKey(d) { return String(d.getHours()).padStart(2,"0")+":"+String(d.getMinutes()).padStart(2,"0"); }
+function reversePlan(t) {
+    if (!t.endDate || !t.endTime || !t.children.length) return null;
+    const n=durationOf(t), end=new Date(t.endDate+"T"+t.endTime);
+    if (!n || !Number.isFinite(+end)) return null;
+    const start=new Date(+end-n*60000), deadline=new Date(+start-(t.bufferMinutes||0)*60000), shopping=new Date(+deadline-(t.shoppingMinutes||0)*60000);
+    return {start,end,deadline,shopping};
+}
+function recalculateReverse(t) {
+    if(t.scheduleMode!=="auto") return;
+    // Preserve durations inferred from previously manually scheduled leaves before moving dates.
+    function preserve(x){if(x.children.length)x.children.forEach(preserve);else if(!x.durationMinutes)x.durationMinutes=existingDuration(x);}
+    t.children.forEach(preserve);
+    const plan=reversePlan(t);
+    function clear(x){x.startDate=x.startTime=x.endDate=x.endTime="";x.children.forEach(clear);}
+    if(!plan){t.startDate=t.startTime="";t.children.forEach(clear);return;}
+    function assign(x,start,end){x.startDate=toDateKey(start);x.startTime=clockKey(start);x.endDate=toDateKey(end);x.endTime=clockKey(end);let cursor=+start;for(const c of x.children){const next=cursor+durationOf(c)*60000;assign(c,new Date(cursor),new Date(next));cursor=next;}}
+    assign(t,plan.start,plan.end);
+}
+function configureReverseForm(level,root,data){
+    const autoRoot=level===0&&field("schedule-mode").value==="auto", autoChild=level>0&&root?.scheduleMode==="auto";
+    field("reverse-options").hidden=!autoRoot;
+    field("reverse-child").hidden=!autoChild;
+    field("duration-minutes").disabled=!!(autoChild&&data.children.length);
+    if(autoChild&&data.children.length)field("duration-minutes").value=durationOf(data)??"";
+    field("start-section").hidden=autoRoot;
+    field("end-section").hidden=false;
+    for(const id of ["start-date","start-time","end-date","end-time"]){field(id).disabled=!!autoChild;field(id).hidden=!!autoChild;document.querySelector(`label[for="${id}"]`).hidden=!!autoChild;}
+    field("start-date").disabled=field("start-time").disabled=!!(autoRoot||autoChild);
+}
+field("schedule-mode").onchange=()=>configureReverseForm(0,editingTask,editingTask||createTask(""));

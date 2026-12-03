@@ -704,3 +704,5 @@ main{padding:0 16px 110px}.level-0,.project-card,.calendar-card,.daily-task{bord
 [data-theme=note] progress::-webkit-progress-value{background:repeating-linear-gradient(115deg,#b56b35 0 1px,#e9a35b 1px 3px,#ce8546 3px 5px);}
 [data-theme=note] .bottom-nav svg,[data-theme=note] header svg{stroke-width:2;stroke-dasharray:8 0.6;transform:rotate(-3deg);}
 [data-theme=note] #add-project{background:#f4d787;color:#65472e;border:1.5px solid #b87b43;border-radius:12px 6px 10px 5px;}
+
+.reverse-notice{font-size:12px;line-height:1.7;color:var(--accent);margin:8px 0;padding:8px;border-left:2px solid var(--accent)}

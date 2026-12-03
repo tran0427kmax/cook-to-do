@@ -10,8 +10,8 @@
 <link rel="apple-touch-icon" href="icon-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Klee+One:wght@400;600&amp;display=swap">
-    <link rel="stylesheet" href="style.css?v=2.0.1">
-    <script src="app.js?v=2.0.1" defer></script>
+    <link rel="stylesheet" href="style.css?v=2.0.2">
+    <script src="app.js?v=2.0.2" defer></script>
 </head>
 <body>
 
@@ -101,7 +101,12 @@
         <label for="task-name">項目名</label>
         <input type="text" id="task-name" required>
 
-        <div class="form-section">
+        <div id="reverse-root" class="form-section" hidden>
+            <label for="schedule-mode">時間設定方式</label><select id="schedule-mode"><option value="manual">手動設定</option><option value="auto">完成時刻から逆算</option></select>
+            <div id="reverse-options" hidden><label for="shopping-minutes">買い出し時間（分）</label><input id="shopping-minutes" type="number" min="0" max="10080" step="1" value="60"><label for="buffer-minutes">余裕時間（分）</label><input id="buffer-minutes" type="number" min="0" max="10080" step="1" value="15"><p class="task-memo">工程・作業の所要時間を登録すると開始時刻を自動計算します。</p></div>
+        </div>
+        <div id="reverse-child" class="form-section" hidden><label for="duration-minutes">所要時間（分）</label><input id="duration-minutes" type="number" min="1" max="10080" step="1"><p class="task-memo">小分類がある工程は小分類の合計を使用します。</p></div>
+        <div class="form-section" id="start-section">
             <h3>作業開始</h3>
 
             <label for="start-date">開始日</label>
@@ -118,7 +123,7 @@
             </div>
         </div>
 
-        <div class="form-section">
+        <div class="form-section" id="end-section">
             <h3>作業完了予定</h3>
 
             <label for="end-date">完了予定日</label>
