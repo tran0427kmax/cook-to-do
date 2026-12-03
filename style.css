@@ -780,3 +780,5 @@ body:is([data-page=home],[data-page=calendar],[data-page=settings]) #add-project
 .recipe-amount-row>span,.recipe-amount-row>small{overflow-wrap:anywhere}
 .recipe-amount-row input{min-width:0}
 @media(max-width:480px){.recipe-amount-row{grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:4px 10px}.recipe-amount-row>span{grid-column:1/-1}.recipe-amount-row input{margin:0 0 8px}}
+
+.recipe-ocr-panel{border:1px solid var(--line);border-radius:10px;padding:12px;margin:10px 0}.recipe-ocr-panel summary{cursor:pointer;font-weight:700;padding:8px 0}.recipe-ocr-panel>*:not(summary){margin-top:10px}.recipe-ocr-panel textarea{width:100%;box-sizing:border-box;min-height:160px}
