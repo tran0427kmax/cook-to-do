@@ -759,3 +759,8 @@ body:is([data-page=home],[data-page=calendar],[data-page=settings]) #add-project
 
 /* v2.0.13 separated task controls */
 .task-row{gap:8px;min-height:44px!important}.task-check-hit{display:flex;align-items:center;justify-content:center;flex:0 0 44px;width:44px;height:44px;cursor:pointer}.task-row .task-check-hit input[type=checkbox]{width:22px;height:22px;margin:0}.task-row>.task-title,[data-theme=note] .task-row>.task-title{flex:1;min-width:0;min-height:44px;display:flex;align-items:center}.task-row>.toggle-btn{width:44px;height:44px;padding:0;font-size:24px;flex:0 0 44px}.task-detail-actions{display:flex;justify-content:flex-end}.task-detail-actions>.menu-btn{min-width:44px;min-height:44px;padding:0}.task-row>.task-progress{font-size:11px}.task-row>.alarm-icon{font-size:12px}
+
+/* v2.0.14 task hierarchy */
+.level-0>.task-row>.task-title{font-size:20px;font-weight:700;line-height:1.45}
+.level-1>.task-row>.task-title{font-size:17px;line-height:1.5}
+[data-theme=note] .level-1>.task-row>.task-title,[data-theme=note] .level-2>.task-row>.task-title{background:none;padding:0 3px}

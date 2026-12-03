@@ -1,10 +1,10 @@
-const CACHE_NAME = "cook-to-do-v2-design-14";
+const CACHE_NAME = "cook-to-do-v2-design-15";
 
 const FILES = [
     "./",
     "./index.html",
-    "./style.css?v=2.0.13",
-    "./app.js?v=2.0.13",
+    "./style.css?v=2.0.14",
+    "./app.js?v=2.0.14",
     "./archive-banner.webp",
     "./archive-paper.webp",
     "./cafe-leaves.webp",
