@@ -10,8 +10,8 @@
 <link rel="apple-touch-icon" href="icon-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Klee+One:wght@400;600&amp;display=swap">
-    <link rel="stylesheet" href="style.css?v=2.0.5">
-    <script src="app.js?v=2.0.5" defer></script>
+    <link rel="stylesheet" href="style.css?v=2.0.6">
+    <script src="app.js?v=2.0.6" defer></script>
 </head>
 <body>
 
@@ -28,6 +28,7 @@
 
         <button id="next-task" class="next-task" type="button" disabled><span class="next-label">◷ NEXT TASK</span><strong id="next-time"></strong><span id="next-name"></span><small id="next-detail"></small></button>
         <button id="shopping-open" class="shopping-entry" type="button"><span>🛒 買い出しリスト</span><small id="shopping-summary"></small></button>
+        <section id="schedule-notice" class="schedule-notice" hidden><div class="schedule-notice-title">◷ スケジュールのお知らせ</div><p>少し作業時間が重なっています。</p><div id="schedule-overlap-rows"></div><small>同時に進められる作業であれば、そのままで大丈夫です。</small></section>
         <section class="projects">
             <div class="section-header">
                 <h2>タスク一覧</h2>
@@ -157,6 +158,7 @@
             </select>
         </div>
 
+        <div id="parallel-setting" class="form-section" hidden><label class="parallel-label"><input type="checkbox" id="parallel-allowed"> 同時進行可能</label><small>この工程（配下の作業を含む）は時間の重なりのお知らせから除外します。</small></div>
         <label for="task-memo">メモ</label>
         <textarea id="task-memo" rows="3"
             placeholder="作業内容・注意事項など"></textarea>

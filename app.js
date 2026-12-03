@@ -32,7 +32,7 @@ function createTask(name) {
         alarmBefore: 0,
         memo: "",
         scheduleMode: "manual", durationMinutes: null, shoppingMinutes: 60, bufferMinutes: 15,
-        materials: [], children: []
+        parallelAllowed: false, materials: [], children: []
     };
 }
 
@@ -140,6 +140,8 @@ function openTaskDialog(
 
     field("alarm-before").value = data.alarmBefore;
     field("task-memo").value = data.memo;
+    field("parallel-setting").hidden = level === 0;
+    field("parallel-allowed").checked = !!data.parallelAllowed;
 
     // 大分類でも時刻を表示し、アラームのみ非表示
     document.querySelectorAll(".alarm-check")
@@ -236,6 +238,7 @@ form.onsubmit = event => {
         startAlarm,
         endAlarm,
         alarmBefore: Number(field("alarm-before").value),
+        parallelAllowed: editingLevel > 0 && field("parallel-allowed").checked,
         memo: field("task-memo").value
     };
 
@@ -412,6 +415,9 @@ function renderTask(task, level, parent, parentPath = "") {
     }, "menu-btn"));
 
     card.appendChild(row);
+    if (level === 0 && scheduleOverlaps(projects).some(x => x.a.root === task || x.b.root === task)) {
+        const note = document.createElement("small"); note.className = "overlap-card-note"; note.textContent = "◷ 作業時間の重なりがあります"; card.append(note);
+    }
 
     // 開始・終了日時
     if (task.startDate || task.endDate) {
@@ -578,6 +584,7 @@ function render() {
     });
 
     refreshShoppingSummary();
+    refreshScheduleNotice();
     const progress = getProgress(projects);
     const counts = getCounts(projects);
 
@@ -1768,3 +1775,35 @@ function refreshNextTask(){
 refreshNextTask();
 setInterval(refreshNextTask,30000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)refreshNextTask();});
+
+// STEP 25: gentle schedule overlap notices. Compare leaf work only.
+function scheduleOverlaps(list) {
+    const work=[];
+    function walk(task,root,path,parallel=false) {
+        if (parallel || task.parallelAllowed) return;
+        if(task.children.length){task.children.forEach(c=>walk(c,root,[...path,c.name]));return;}
+        if(task.done || !task.startDate || !task.startTime || !task.endDate || !task.endTime)return;
+        const start=+new Date(task.startDate+'T'+task.startTime), end=+new Date(task.endDate+'T'+task.endTime);
+        if(Number.isFinite(start)&&Number.isFinite(end)&&end>start)work.push({root,task,path:path.join(' ＞ '),start,end});
+    }
+    list.forEach(root=>walk(root,root,[root.name]));
+    work.sort((a,b)=>a.start-b.start);
+    const result=[];
+    for(let i=0;i<work.length;i++)for(let j=i+1;j<work.length&&work[j].start<work[i].end;j++){
+        const a=work[i],b=work[j],start=Math.max(a.start,b.start),end=Math.min(a.end,b.end);
+        if(end>start)result.push({a,b,start,end});
+    }
+    return result;
+}
+function refreshScheduleNotice(){
+    const panel=field('schedule-notice');if(!panel)return;
+    const conflicts=scheduleOverlaps(projects);panel.hidden=!conflicts.length;
+    const rows=field('schedule-overlap-rows');rows.replaceChildren();
+    for(const x of conflicts){
+        const row=document.createElement('div');row.className='overlap-item';
+        const time=document.createElement('strong');const a=new Date(x.start),b=new Date(x.end);
+        time.textContent=formatDate(toDateKey(a))+' '+clockKey(a)+' ～ '+(toDateKey(a)===toDateKey(b)?'':formatDate(toDateKey(b))+' ')+clockKey(b)+'（'+Math.round((x.end-x.start)/60000)+'分）';
+        const names=document.createElement('div');names.textContent=x.a.path+' ／ '+x.b.path;row.append(time,names);rows.append(row);
+    }
+}
+refreshScheduleNotice();
