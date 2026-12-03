@@ -1627,38 +1627,66 @@ function configureReverseForm(level,root,data){
 field("schedule-mode").onchange=()=>configureReverseForm(0,editingTask,editingTask||createTask(""));
 
 // STEP 23: recipe materials and consolidated shopping list.
-function shoppingGroups() {
-    const groups = new Map();
-    for (const task of projects) {
-        if (getCounts([task]).done === getCounts([task]).total) continue;
-        for (const m of task.materials || []) {
-            const key = JSON.stringify([m.name.normalize('NFKC').trim().toLowerCase(), m.unit.normalize('NFKC').trim().toLowerCase()]);
-            if (!groups.has(key)) groups.set(key, {name:m.name,unit:m.unit,items:[],quantity:0});
-            const g=groups.get(key); g.items.push({m,task}); g.quantity+=m.quantity;
-        }
-    }
-    return [...groups.values()];
+function materialKey(v){return String(v||'').normalize('NFKC').trim().toLowerCase();}
+function materialParts(m){
+    if ('count' in m || 'grams' in m) return {count:m.count??null,grams:m.grams??null,legacy:m.legacy||''};
+    const u=materialKey(m.unit), q=Number(m.quantity);
+    if(u==='個')return {count:q,grams:null,legacy:''};
+    if(u==='g')return {count:null,grams:q,legacy:''};
+    if(q===1 && /^\d+(?:\.\d+)?g$/.test(u))return {count:null,grams:Number(u.slice(0,-1)),legacy:''};
+    return {count:null,grams:null,legacy:String(m.quantity??'')+' '+String(m.unit??'')};
 }
+function shoppingGroups(){
+    const groups=new Map();
+    for(const task of projects){
+        if(getCounts([task]).done===getCounts([task]).total)continue;
+        for(const m of task.materials||[]){
+            const key=materialKey(m.name), p=materialParts(m);
+            if(!groups.has(key))groups.set(key,{name:m.name,items:[],count:null,grams:null,legacy:[]});
+            const g=groups.get(key);g.items.push({m,task});
+            for(const k of ['count','grams'])if(p[k]!==null)g[k]=(g[k]??0)+Number(p[k]);
+            if(p.legacy)g.legacy.push(p.legacy);
+        }
+    }return [...groups.values()];
+}
+function materialHistory(){
+    try{return JSON.parse(localStorage.getItem('cookMaterialHistory')||'[]').filter(x=>x.name&&Date.now()-x.last<180*86400000).sort((a,b)=>b.last-a.last).slice(0,200);}catch{return [];}
+}
+function rememberMaterials(names){
+    const h=materialHistory(), now=Date.now();
+    for(const name of new Set(names)){const old=h.find(x=>materialKey(x.name)===materialKey(name));if(old){old.last=now;old.uses++;}else h.push({name,last:now,uses:1});}
+    localStorage.setItem('cookMaterialHistory',JSON.stringify(h.sort((a,b)=>b.last-a.last).slice(0,200)));
+}
+function materialSearch(v){return materialKey(v).replace(/[ァ-ヶ]/g,c=>String.fromCharCode(c.charCodeAt(0)-96)).replace(/玉ねぎ|玉葱/g,'たまねぎ');}
 function refreshShoppingSummary() {
     const groups=shoppingGroups();
     field('shopping-summary').textContent=`${groups.length}種類 ／ ${groups.filter(g=>g.items.every(x=>x.m.bought)).length}種類 購入済み`;
 }
-function openMaterials(task) {
-    const dialog=field('materials-dialog'), rows=field('materials-rows');
-    rows.replaceChildren(); field('materials-title').textContent=task.name+' の材料';
-    function add(m={name:'',quantity:1,unit:'g',bought:false}) {
-        const row=document.createElement('div'); row.className='material-row';
-        const name=document.createElement('input'); name.required=true; name.placeholder='材料名'; name.value=m.name; name.setAttribute('aria-label','材料名');
-        const qty=document.createElement('input'); qty.type='number'; qty.min='0.000001'; qty.step='any'; qty.required=true; qty.value=m.quantity; qty.setAttribute('aria-label','数量');
-        const unit=document.createElement('input'); unit.required=true; unit.placeholder='単位'; unit.value=m.unit; unit.setAttribute('aria-label','単位');
-        row.append(name,qty,unit,makeButton('削除',()=>row.remove(),'material-remove'));
-        row.readMaterial=()=>({name:name.value.trim(),quantity:Number(qty.value),unit:unit.value.trim(),bought:!!m.bought&&name.value.trim()===m.name&&Number(qty.value)===m.quantity&&unit.value.trim()===m.unit});
-        rows.append(row);
+function openMaterials(task){
+    const dialog=field('materials-dialog'),rows=field('materials-rows');
+    rows.replaceChildren();field('materials-title').textContent=task.name+' の材料';
+    let active=null;
+    const favorites=field('material-favorites');favorites.replaceChildren();
+    function add(m={name:'',count:null,grams:null,bought:false}){
+        const p=materialParts(m), row=document.createElement('div');row.className='material-row';
+        const name=document.createElement('input');name.placeholder='材料名';name.value=m.name;name.setAttribute('aria-label','材料名');name.autocomplete='off';
+        const wrap=document.createElement('div');wrap.className='material-name-wrap';const suggestions=document.createElement('div');suggestions.className='material-suggestions';suggestions.hidden=true;wrap.append(name,suggestions);
+        function choose(v){name.value=v;suggestions.hidden=true;active=name;}
+        function suggest(){active=name;rows.querySelectorAll('.material-suggestions').forEach(x=>x.hidden=true);suggestions.replaceChildren();const q=materialSearch(name.value);for(const h of materialHistory().filter(x=>!q||materialSearch(x.name).includes(q)).slice(0,6)){const btn=makeButton(h.name,()=>choose(h.name));btn.onpointerdown=e=>e.preventDefault();suggestions.append(btn);}suggestions.hidden=!suggestions.children.length;}
+        name.addEventListener('focus',suggest);name.addEventListener('input',suggest);name.addEventListener('blur',()=>setTimeout(()=>suggestions.hidden=true,180));
+        function amount(k,unit){const w=document.createElement('div');w.className='material-amount';const input=document.createElement('input');input.type='number';input.min='0.000001';input.step='any';input.inputMode='decimal';input.value=p[k]??'';input.setAttribute('aria-label',unit==='個'?'個数':'重量（g）');const label=document.createElement('span');label.textContent=unit;w.append(input,label);return [w,input];}
+        const [cw,c]=amount('count','個'),[gw,g]=amount('grams','g');
+        const remove=makeButton('',()=>{if(active===name)active=null;row.remove();},'material-remove');remove.setAttribute('aria-label','材料を削除');remove.innerHTML='<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M3 6h18M9 6V3h6v3M6 6l1 15h10l1-15M10 10v7m4-7v7"/></svg>';
+        row.append(wrap,cw,gw,remove);
+        if(p.legacy){const note=document.createElement('small');note.className='material-legacy';note.textContent='旧数量：'+p.legacy+'（必要に応じて修正）';row.append(note);}
+        row.readMaterial=()=>{const count=c.value===''?null:Number(c.value),grams=g.value===''?null:Number(g.value),legacy=count===null&&grams===null?p.legacy:'';return {name:name.value.trim(),count,grams,legacy,bought:!!m.bought&&name.value.trim()===m.name&&count===p.count&&grams===p.grams&&legacy===p.legacy};};
+        rows.append(row);return name;
     }
-    (task.materials||[]).forEach(add); if(!rows.children.length)add();
-    field('material-add').onclick=()=>add();
-    field('material-cancel').onclick=()=>dialog.close();
-    field('materials-form').onsubmit=e=>{e.preventDefault(); const data=[...rows.children].map(r=>r.readMaterial()); if(data.some(m=>!m.name||!m.unit||!Number.isFinite(m.quantity)||m.quantity<=0)){alert('材料名・数量・単位を確認してください。');return;} task.materials=data;dialog.close();update();};
+    (task.materials||[]).forEach(add);if(!rows.children.length)add();
+    for(const h of materialHistory().sort((a,b)=>b.uses-a.uses||b.last-a.last).slice(0,8)){favorites.append(makeButton(h.name,()=>{const target=active&&active.isConnected&&!active.value.trim()?active:[...rows.querySelectorAll('.material-name-wrap input')].find(x=>!x.value.trim())||add();target.value=h.name;active=target;rows.querySelectorAll('.material-suggestions').forEach(x=>x.hidden=true);},'material-chip'));}
+    favorites.hidden=!favorites.children.length;
+    field('material-add').onclick=()=>add().focus();field('material-cancel').onclick=()=>dialog.close();
+    field('materials-form').onsubmit=e=>{e.preventDefault();const data=[...rows.children].map(r=>r.readMaterial()).filter(m=>m.name||m.count!==null||m.grams!==null||m.legacy);if(data.some(m=>!m.name||[m.count,m.grams].some(v=>v!==null&&(!Number.isFinite(v)||v<=0)))){alert('材料名と数量を確認してください。');return;}rememberMaterials(data.map(m=>m.name));task.materials=data;dialog.close();update();};
     dialog.showModal();
 }
 function renderShopping() {
@@ -1672,7 +1700,7 @@ function renderShopping() {
     for(const g of groups){
         const label=document.createElement('label');label.className='shopping-row';
         const check=document.createElement('input');check.type='checkbox';check.checked=g.items.every(x=>x.m.bought);check.indeterminate=!check.checked&&g.items.some(x=>x.m.bought);
-        const info=document.createElement('span');info.textContent=g.name+'　'+Number(g.quantity.toPrecision(12)).toLocaleString('ja-JP')+' '+g.unit;
+        const info=document.createElement('span');info.textContent=g.name+'　'+([g.count===null?'':Number(g.count.toPrecision(12)).toLocaleString('ja-JP')+' 個',g.grams===null?'':Number(g.grams.toPrecision(12)).toLocaleString('ja-JP')+' g',...g.legacy].filter(Boolean).join(' ／ ')||'数量未入力');
         const detail=document.createElement('small');detail.textContent=[...new Set(g.items.map(x=>x.task.name))].join('・');info.append(detail);
         check.onchange=()=>{g.items.forEach(x=>x.m.bought=check.checked);saveData();refreshShoppingSummary();renderShopping();};
         label.append(check,info);rows.append(label);
@@ -1680,3 +1708,6 @@ function renderShopping() {
 }
 field('shopping-open').onclick=()=>{renderShopping();field('shopping-dialog').showModal();};
 field('shopping-close').onclick=()=>field('shopping-dialog').close();
+
+if(!localStorage.getItem('cookMaterialHistoryInitialized')){rememberMaterials(projects.flatMap(t=>(t.materials||[]).map(m=>m.name)).filter(Boolean));localStorage.setItem('cookMaterialHistoryInitialized','1');}
+field('material-history-clear').onclick=()=>{if(confirm('材料名の入力履歴を削除しますか？')){localStorage.removeItem('cookMaterialHistory');alert('入力履歴を削除しました。');}};
