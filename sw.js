@@ -1,10 +1,10 @@
-const CACHE_NAME = "cook-to-do-v2-design-1";
+const CACHE_NAME = "cook-to-do-v2-design-2";
 
 const FILES = [
     "./",
     "./index.html",
-    "./style.css",
-    "./app.js",
+    "./style.css?v=2.0.1",
+    "./app.js?v=2.0.1",
     "./manifest.json",
     "./logo.png",
     "./icon-192.png",
@@ -37,7 +37,7 @@ self.addEventListener("fetch", event => {
     if (event.request.method !== "GET") return;
 
     event.respondWith(
-        fetch(event.request).catch(() =>
+        fetch(event.request, {cache: "no-cache"}).catch(() =>
             caches.match(event.request)
         )
     );

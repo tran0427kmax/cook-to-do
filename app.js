@@ -140,8 +140,8 @@ function openTaskDialog(
     field("alarm-before").value = data.alarmBefore;
     field("task-memo").value = data.memo;
 
-    // 大分類では時刻とアラームを非表示
-    document.querySelectorAll(".time-setting")
+    // 大分類でも時刻を表示し、アラームのみ非表示
+    document.querySelectorAll(".alarm-check")
         .forEach(el => el.hidden = level === 0);
 
     field("alarm-setting").hidden = level === 0;
@@ -168,13 +168,9 @@ form.onsubmit = event => {
     const startDate = field("start-date").value;
     const endDate = field("end-date").value;
 
-    const startTime = editingLevel === 0
-        ? ""
-        : field("start-time").value;
+    const startTime = field("start-time").value;
 
-    const endTime = editingLevel === 0
-        ? ""
-        : field("end-time").value;
+    const endTime = field("end-time").value;
 
     const startAlarm = editingLevel > 0
         && field("start-alarm").checked;
@@ -415,7 +411,7 @@ function renderTask(task, level, parent, parentPath = "") {
             const start = document.createElement("div");
 
             start.textContent =
-                formatDate(task.startDate) + " " + (task.startTime || "") + " 作成開始";
+                formatDate(task.startDate) + " " + (task.startTime || "") + (level === 0 ? " 作成開始" : " 開始");
 
             schedule.appendChild(start);
         }
@@ -424,7 +420,7 @@ function renderTask(task, level, parent, parentPath = "") {
             const end = document.createElement("div");
 
             end.textContent =
-                (task.endDate === task.startDate ? "" : formatDate(task.endDate) + " ") + (task.endTime || "") + " 完成予定";
+                (task.endDate === task.startDate ? "" : formatDate(task.endDate) + " ") + (task.endTime || "") + (level === 0 ? " 完成予定" : " 終了予定");
 
             schedule.appendChild(end);
         }

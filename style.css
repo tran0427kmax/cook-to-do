@@ -692,3 +692,15 @@ main{padding:0 16px 110px}.level-0,.project-card,.calendar-card,.daily-task{bord
 [data-theme=note] .level-0,[data-theme=note] .project-card,[data-theme=note] .calendar-card{border-radius:4px 12px 5px 10px / 9px 4px 12px 5px;border:1.5px solid #a99b83;box-shadow:2px 3px 0 #c5b79c55;background:repeating-linear-gradient(0deg,transparent 0 27px,#a5b9c51f 27px 28px),var(--card)}
 [data-theme=note] .level-0>.task-row>.task-title{background:linear-gradient(transparent 45%,#efd16b88 45% 90%,transparent 90%);width:fit-content;flex:1}
 [data-theme=note] progress::-webkit-progress-value{background:repeating-linear-gradient(120deg,#b97849 0 2px,#d8a36c 2px 4px,#c68c55 4px 6px)}[data-theme=note] .bottom-nav svg{stroke-width:1.9;transform:rotate(-3deg)}
+
+/* 2.0.1 NOTE: 紙・色鉛筆の質感 */
+[data-theme=note] body{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.72' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.13'/%3E%3C/svg%3E"),repeating-linear-gradient(0deg,transparent 0 27px,#8da9c65c 27px 28px),linear-gradient(90deg,transparent 0 23px,#bd655c55 23px 24px,transparent 24px);background-size:180px 180px,100% 28px,100% 100%;background-color:#f7eedb;}
+[data-theme=note] .task-row>.task-title{flex:0 1 auto;min-width:0;background:linear-gradient(177deg,transparent 49%,#f4d77caa 50% 91%,transparent 92%);padding:0 3px;}
+[data-theme=note] .task-row>.menu-btn{margin-left:auto;}
+[data-theme=note] .level-0,[data-theme=note] .project-card,[data-theme=note] .calendar-card{border:2px solid #9b8267;border-radius:7px 15px 9px 13px / 13px 7px 14px 6px;box-shadow:1px 2px 0 #b7a48b80,inset 0 0 15px #a88b5410;background-color:#fff9e9;}
+[data-theme=note] .brand-title{letter-spacing:2px;text-shadow:1px 1px #8c776c80,-.5px -.5px #a3917b;}
+[data-theme=note] .recipe-progress-label{color:#8b5a39;}
+[data-theme=note] .level-0>progress{height:9px;border:1px solid #99846c;border-radius:6px 4px 5px 3px;}
+[data-theme=note] progress::-webkit-progress-value{background:repeating-linear-gradient(115deg,#b56b35 0 1px,#e9a35b 1px 3px,#ce8546 3px 5px);}
+[data-theme=note] .bottom-nav svg,[data-theme=note] header svg{stroke-width:2;stroke-dasharray:8 0.6;transform:rotate(-3deg);}
+[data-theme=note] #add-project{background:#f4d787;color:#65472e;border:1.5px solid #b87b43;border-radius:12px 6px 10px 5px;}
