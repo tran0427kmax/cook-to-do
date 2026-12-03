@@ -15,11 +15,11 @@
 <body>
 
 <header>
-    <img src="logo.png" class="logo-image" alt="COOK TO DO">
+    <div class="brand"><div class="brand-title">COOK <span>TO</span> DO</div><div class="brand-sub">PLAN. PREP. COOK.</div></div><button id="theme-switch" aria-label="テーマ切替">◐</button><button id="alarm-shortcut" aria-label="アラーム設定"><svg viewBox="0 0 24 24"><path d="M5 17h14l-2-4V8a5 5 0 0 0-10 0v5zM10 21h4"/></svg></button>
 </header>
 
     <main>
-        <section class="summary">
+        <section class="summary" hidden>
             <h2>作業進捗</h2>
             <div id="progress-text">0%</div>
             <progress id="progress-bar" value="0" max="100"></progress>
@@ -82,10 +82,12 @@
 </main>
 
 
-    <nav class="bottom-nav">
-        <button id="home-btn">ホーム</button>
-        <button id="calendar-btn">カレンダー</button>
-        <button id="settings-btn">設定</button>
+    <main id="archive-page" hidden><h2>書庫</h2><p class="empty-schedule">書庫への保存機能は次の開発工程で追加します。</p></main>
+<main id="settings-page" hidden><section class="project-card"><h2>設定</h2><p>デザインテーマ</p><div class="theme-options"><button data-theme-choice="dark">DARK</button><button data-theme-choice="light">LIGHT</button><button data-theme-choice="note">NOTE</button></div></section><section id="alarm-settings" class="project-card"><h2>アラーム・通知</h2></section></main>
+<nav class="bottom-nav">
+        <button id="home-btn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 10 9-7 9 7v11h-7v-7h-4v7H3z"/></svg>ホーム</button>
+        <button id="calendar-btn"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 2v6m10-6v6M3 11h18"/></svg>カレンダー</button>
+        <button id="archive-btn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5C8 2 4 3 2 4v16c4-2 7-1 10 1 3-2 6-3 10-1V4c-2-1-6-2-10 1v16"/></svg>書庫</button><button id="settings-btn"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3M5 5l2 2m10 10 2 2M5 19l2-2M17 7l2-2"/></svg>設定</button>
     </nav>
 
 <!-- タスク設定画面 -->

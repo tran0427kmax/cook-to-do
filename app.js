@@ -22,7 +22,7 @@ function createTask(name) {
     return {
         name: name,
         done: false,
-        expanded: true,
+        expanded: false,
         startDate: "",
         startTime: "",
         endDate: "",
@@ -49,6 +49,7 @@ function migrateTask(task) {
 }
 
 projects.forEach(migrateTask);
+projects.forEach(t => t.expanded = false);
 
 // ========================================
 // 進捗管理
@@ -374,7 +375,7 @@ function renderTask(task, level, parent, parentPath = "") {
     }
 
     // 進捗率
-    if (level < 2) {
+    if (level === 1) {
         const progress = document.createElement("span");
 
         progress.className = "task-progress";
@@ -414,8 +415,7 @@ function renderTask(task, level, parent, parentPath = "") {
             const start = document.createElement("div");
 
             start.textContent =
-                "開始： " + formatDate(task.startDate) +
-                " " + task.startTime;
+                formatDate(task.startDate) + " " + (task.startTime || "") + " 作成開始";
 
             schedule.appendChild(start);
         }
@@ -424,8 +424,7 @@ function renderTask(task, level, parent, parentPath = "") {
             const end = document.createElement("div");
 
             end.textContent =
-                "期限： " + formatDate(task.endDate) +
-                " " + task.endTime;
+                (task.endDate === task.startDate ? "" : formatDate(task.endDate) + " ") + (task.endTime || "") + " 完成予定";
 
             schedule.appendChild(end);
         }
@@ -441,7 +440,7 @@ function renderTask(task, level, parent, parentPath = "") {
     }
 
     // メモ
-    if (task.memo) {
+    if (task.memo && (level !== 0 || task.expanded)) {
         const memo = document.createElement("div");
 
         memo.className = "task-memo";
@@ -503,6 +502,14 @@ function renderTask(task, level, parent, parentPath = "") {
         card.appendChild(detail);
     }
 
+    if (level === 0) {
+        const progressLabel = document.createElement("div");
+        progressLabel.className = "recipe-progress-label";
+        progressLabel.textContent = "作業進捗　" + getProgress([task]) + "%";
+        const bar = document.createElement("progress");
+        bar.max = 100; bar.value = getProgress([task]);
+        card.append(progressLabel, bar);
+    }
     // 子分類の表示
     if (level < 2 && task.expanded) {
         const children = document.createElement("div");
@@ -681,6 +688,8 @@ function showPage(page) {
     currentPage = page;
 
     homePage.hidden = page !== "home";
+    field("archive-page").hidden = page !== "archive";
+    field("settings-page").hidden = page !== "settings";
 
     field("calendar-page").hidden =
         page !== "calendar";
@@ -1091,7 +1100,8 @@ alarmPanel.append(
     alarmStopButton
 );
 
-document.querySelector("header").after(alarmPanel);
+field("alarm-settings").append(alarmPanel);
+alarmPanel.style.padding = "0";
 
 // ========================================
 // アラーム音の有効化
@@ -1520,38 +1530,34 @@ function urlBase64ToUint8Array(base64String) {
         char => char.charCodeAt(0)
     );
 }
-// 通知購読状態の自動確認
-async function refreshPushStatus() {
-    if (!("serviceWorker" in navigator) ||
-        !("PushManager" in window) ||
-        !("Notification" in window)) return;
-
-    try {
-        const registration =
-            await navigator.serviceWorker.ready;
-
-        const subscription =
-            await registration.pushManager.getSubscription();
-
-        const active =
-            Notification.permission === "granted" &&
-            !!subscription;
-
-        pushButton.textContent = active
-            ? "📱 通知購読済み"
-            : "📱 バックグラウンド通知を有効化";
-
-        console.log("Push subscription active:", active);
-
-    } catch (error) {
-        console.error("通知状態確認失敗", error);
-    }
+// Ver.2.0 themes and navigation
+field("archive-btn").onclick = () => showPage("archive");
+field("settings-btn").onclick = () => showPage("settings");
+field("alarm-shortcut").onclick = () => showPage("settings");
+const themesV2 = ["dark", "light", "note"];
+function applyThemeV2(value) {
+    if (!themesV2.includes(value)) value = "dark";
+    document.documentElement.dataset.theme = value;
+    localStorage.setItem("cookThemeV2", value);
+    field("theme-switch").textContent = {dark:"☾",light:"☀",note:"✎"}[value];
+    document.querySelectorAll("[data-theme-choice]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.themeChoice === value)));
+    document.querySelector('meta[name="theme-color"]').content = value === "dark" ? "#101113" : value === "light" ? "#efeeec" : "#f5efdf";
 }
-
-window.addEventListener("load", refreshPushStatus);
-
-document.addEventListener("visibilitychange", () => {
-    if (!document.hidden) {
-        refreshPushStatus();
-    }
+field("theme-switch").onclick = () => applyThemeV2(themesV2[(themesV2.indexOf(document.documentElement.dataset.theme)+1)%3]);
+document.querySelectorAll("[data-theme-choice]").forEach(b => b.onclick = () => applyThemeV2(b.dataset.themeChoice));
+applyThemeV2(localStorage.getItem("cookThemeV2") || "dark");
+// Keep alarm stop reachable from every screen.
+const alarmObserverV2 = new MutationObserver(() => {
+    if (!alarmStopButton.hidden) showPage("settings");
 });
+alarmObserverV2.observe(alarmStopButton,{attributes:true,attributeFilter:["hidden"]});
+async function refreshPushStatus() {
+    if (!("serviceWorker" in navigator) || !("PushManager" in window) || !("Notification" in window)) return;
+    try {
+        const registration = await navigator.serviceWorker.ready;
+        const subscription = await registration.pushManager.getSubscription();
+        pushButton.textContent = Notification.permission === "granted" && subscription ? "📱 通知購読済み" : "📱 バックグラウンド通知を有効化";
+    } catch (error) { console.error("通知状態確認失敗", error); }
+}
+window.addEventListener("load", refreshPushStatus);
+document.addEventListener("visibilitychange", () => { if (!document.hidden) refreshPushStatus(); });

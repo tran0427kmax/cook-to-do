@@ -1,4 +1,4 @@
-const CACHE_NAME = "cook-to-do-v2";
+const CACHE_NAME = "cook-to-do-v2-design-1";
 
 const FILES = [
     "./",
