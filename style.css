@@ -764,3 +764,19 @@ body:is([data-page=home],[data-page=calendar],[data-page=settings]) #add-project
 .level-0>.task-row>.task-title{font-size:20px;font-weight:700;line-height:1.45}
 .level-1>.task-row>.task-title{font-size:17px;line-height:1.5}
 [data-theme=note] .level-1>.task-row>.task-title,[data-theme=note] .level-2>.task-row>.task-title{background:none;padding:0 3px}
+
+/* v2.0.15 — theme typography and persistent notebook markers */
+:root[data-theme=dark]{--ui-font:"Shippori Mincho","Yu Mincho","Hiragino Mincho ProN",serif}
+:root[data-theme=light]{--ui-font:"Noto Sans JP","Hiragino Kaku Gothic ProN","Yu Gothic",sans-serif}
+:root:is([data-theme=dark],[data-theme=light]) body,
+:root:is([data-theme=dark],[data-theme=light]) :is(#archive-page,.archive-kicker,dialog,button,input,select,textarea,option){font-family:var(--ui-font)}
+:root:is([data-theme=dark],[data-theme=light]) .brand-title{font-family:Georgia,"Times New Roman",serif}
+[data-theme=note] .level-0>.task-row>.task-title{--marker:#f2df8bcc;background:linear-gradient(transparent 45%,var(--marker) 45% 90%,transparent 90%)}
+[data-theme=note] .level-0>.task-row>.task-title[data-marker="0"]{--marker:#efb0a9cc}
+[data-theme=note] .level-0>.task-row>.task-title[data-marker="1"]{--marker:#aecfe8cc}
+[data-theme=note] .level-0>.task-row>.task-title[data-marker="2"]{--marker:#f2df8bcc}
+[data-theme=note] .level-0>.task-row>.task-title[data-marker="3"]{--marker:#b8d7a1cc}
+.recipe-amount-row{grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr) minmax(0,1.5fr)}
+.recipe-amount-row>span,.recipe-amount-row>small{overflow-wrap:anywhere}
+.recipe-amount-row input{min-width:0}
+@media(max-width:480px){.recipe-amount-row{grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:4px 10px}.recipe-amount-row>span{grid-column:1/-1}.recipe-amount-row input{margin:0 0 8px}}
